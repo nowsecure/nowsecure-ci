@@ -18,6 +18,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
 	"github.com/nowsecure/nowsecure-ci/internal/output"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
+	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
 
@@ -34,18 +35,11 @@ type BaseConfig struct {
 
 type RunConfig struct {
 	BaseConfig
-	AnalysisType         string
-	PollForMinutes       int
-	PollingInterval      time.Duration
-	MinimumScore         int
-	Platform             string
-	FindingsArtifactPath string
-	ArtifactsDir         string
-	SarifPath            string
-	SaveReport           bool
-	SarifMinSeverity     severity.Level
-	// FailOnSeverity is nil unless the severity gate is enabled.
-	FailOnSeverity  *severity.Level
+	results.Options
+	AnalysisType    string
+	PollForMinutes  int
+	PollingInterval time.Duration
+	Platform        string
 	CancelOnTimeout bool
 }
 
@@ -245,18 +239,94 @@ func NewRunConfig(v *viper.Viper) (*RunConfig, error) {
 	}
 
 	return &RunConfig{
-		BaseConfig:           *baseConfig,
-		AnalysisType:         v.GetString("analysis_type"),
-		ArtifactsDir:         artifactsDir,
-		FindingsArtifactPath: findingsArtifactPath,
-		PollForMinutes:       pollForMinutes,
-		PollingInterval:      time.Minute,
-		MinimumScore:         v.GetInt("minimum_score"),
-		Platform:             platform,
-		SarifPath:            sarifPath,
-		SaveReport:           saveReport,
-		SarifMinSeverity:     sarifMinSeverity,
-		FailOnSeverity:       failOnSeverity,
-		CancelOnTimeout:      v.GetBool("cancel_on_timeout"),
+		BaseConfig: *baseConfig,
+		Options: results.Options{
+			MinimumScore:         v.GetInt("minimum_score"),
+			FindingsArtifactPath: findingsArtifactPath,
+			ArtifactsDir:         artifactsDir,
+			SarifPath:            sarifPath,
+			SaveReport:           saveReport,
+			SarifMinSeverity:     sarifMinSeverity,
+			FailOnSeverity:       failOnSeverity,
+		},
+		AnalysisType:    v.GetString("analysis_type"),
+		PollForMinutes:  pollForMinutes,
+		PollingInterval: time.Minute,
+		Platform:        platform,
+		CancelOnTimeout: v.GetBool("cancel_on_timeout"),
 	}, nil
+}
+
+// AssessmentConfig configures `ns assessment get`. Unlike `ns run`, artifacts and gates don't
+// require polling, since the assessment may already be complete.
+type AssessmentConfig struct {
+	BaseConfig
+	results.Options
+	PollForMinutes  int
+	PollingInterval time.Duration
+}
+
+func NewAssessmentConfig(v *viper.Viper) (*AssessmentConfig, error) {
+	baseConfig, err := NewBaseConfig(v)
+	if err != nil {
+		return nil, err
+	}
+
+	sarifPath := v.GetString("sarif_file")
+	sarifMinSeverity, err := SarifMinSeverity(v)
+	if err != nil {
+		return nil, err
+	}
+	if v.GetString("sarif_min_severity") != "" && sarifPath == "" {
+		return nil, errors.New("cannot set sarif-min-severity without setting sarif-file")
+	}
+
+	var failOnSeverity *severity.Level
+	if name := v.GetString("fail_on_severity"); name != "" {
+		level, err := severity.Parse(name)
+		if err != nil {
+			return nil, fmt.Errorf("invalid fail-on-severity: %w", err)
+		}
+		failOnSeverity = &level
+	}
+
+	artifactsDir := v.GetString("artifacts_dir")
+	findingsArtifactPath := ""
+	saveReport := v.GetBool("save_report")
+	if v.GetBool("save_findings") {
+		findingsArtifactPath = filepath.Join(artifactsDir, "findings.json")
+	}
+	if findingsArtifactPath != "" || saveReport {
+		if err := os.MkdirAll(artifactsDir, os.ModePerm); err != nil {
+			return nil, err
+		}
+	}
+
+	return &AssessmentConfig{
+		BaseConfig: *baseConfig,
+		Options: results.Options{
+			MinimumScore:         v.GetInt("minimum_score"),
+			FindingsArtifactPath: findingsArtifactPath,
+			ArtifactsDir:         artifactsDir,
+			SarifPath:            sarifPath,
+			SaveReport:           saveReport,
+			SarifMinSeverity:     sarifMinSeverity,
+			FailOnSeverity:       failOnSeverity,
+		},
+		PollForMinutes:  v.GetInt("poll_for_minutes"),
+		PollingInterval: time.Minute,
+	}, nil
+}
+
+// SarifMinSeverity reads sarif_min_severity, defaulting to severity.Info (keep everything).
+func SarifMinSeverity(v *viper.Viper) (severity.Level, error) {
+	name := v.GetString("sarif_min_severity")
+	if name == "" {
+		return severity.Info, nil
+	}
+	level, err := severity.Parse(name)
+	if err != nil {
+		return severity.Info, fmt.Errorf("invalid sarif-min-severity: %w", err)
+	}
+	return level, nil
 }

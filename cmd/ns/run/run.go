@@ -7,27 +7,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
-	types "github.com/oapi-codegen/runtime/types"
 	"github.com/rs/zerolog"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
-	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
 	"github.com/nowsecure/nowsecure-ci/internal"
-	"github.com/nowsecure/nowsecure-ci/internal/output"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
-	"github.com/nowsecure/nowsecure-ci/internal/sarif"
+	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
-
-// afterPollTimeout bounds the API calls made once polling has finished. They run on a fresh
-// deadline because the polling deadline may already be close to expiring.
-const afterPollTimeout = 5 * time.Minute
-
-// toolVersion is reported in SARIF output; tests replace it to keep golden files stable.
-var toolVersion = version.Version
 
 //revive:disable:exported
 func RunCommand(ctx context.Context, v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
@@ -83,96 +72,6 @@ func RunCommand(ctx context.Context, v *viper.Viper, config *internal.BaseConfig
 	return runCmd
 }
 
-func pollForResults(ctx context.Context, client platformapi.ClientWithResponsesInterface, ticker *time.Ticker, group types.UUID, packageName, platform string, task float64) (*platformapi.GetAppPlatformPackageAssessmentTaskResponse, error) {
-	zerolog.Ctx(ctx).Debug().Msg("Polling started")
-
-	defer ticker.Stop()
-
-	if resp, shouldContinue, err := checkAssessment(ctx, client, group, packageName, platform, task); !shouldContinue {
-		return resp, err
-	}
-
-	for {
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-ticker.C:
-			if resp, shouldContinue, err := checkAssessment(ctx, client, group, packageName, platform, task); !shouldContinue {
-				return resp, err
-			}
-		}
-	}
-}
-
-func checkAssessment(ctx context.Context, client platformapi.ClientWithResponsesInterface, group types.UUID, packageName, platform string, task float64) (*platformapi.GetAppPlatformPackageAssessmentTaskResponse, bool, error) {
-	resp, err := platformapi.GetAssessment(ctx, client, platformapi.GetAssessmentParams{
-		Platform:    platform,
-		PackageName: packageName,
-		TaskId:      task,
-		Group:       group,
-	})
-	if err != nil {
-		if labErr, ok := err.(*platformapi.LabRouteError); ok {
-			if code, err := labErr.StatusCode(); err == nil {
-				// 5XX errors should retry, otherwise we can fail fast
-				if code >= 500 {
-					return resp, true, err
-				}
-			}
-		}
-		return resp, false, err
-	}
-	if resp.StatusCode() != 200 {
-		return nil, true, nil
-	}
-
-	completed := platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus("completed")
-	failed := platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus("failed")
-	// A 2XX indicates a finalized assessment but not necessarily the findings or score being calculated
-	if *resp.JSON2XX.TaskStatus == completed && resp.JSON2XX.AdjustedScore != nil {
-		zerolog.Ctx(ctx).Debug().Msg("Polling complete")
-		return resp, false, nil
-	}
-
-	// "nil" in case TaskErrorCode (an optional field) isn't set
-	errorCode := "nil"
-	if resp.JSON2XX.TaskErrorCode != nil {
-		errorCode = *resp.JSON2XX.TaskErrorCode
-	}
-
-	if *resp.JSON2XX.TaskStatus == failed {
-		zerolog.Ctx(ctx).Debug().Msg("Polling complete")
-		return nil, false, fmt.Errorf("assessment failed with %v error code", errorCode)
-	}
-
-	return nil, true, nil
-}
-
-func isAboveMinimum(taskResponse *platformapi.GetAppPlatformPackageAssessmentTaskResponse, threshold int) bool {
-	return *taskResponse.JSON2XX.AdjustedScore >= float32(threshold)
-}
-
-func writeFindings(ctx context.Context, client platformapi.ClientWithResponsesInterface, task float64, artifactPath string) error {
-	findings, err := platformapi.GetFindings(ctx, client, task)
-	if err != nil || findings == nil {
-		return err
-	}
-
-	var filteredFindings []platformapi.GetAssessmentTaskFindings_2XX_Item
-	for _, v := range *findings {
-		if v.Affected {
-			filteredFindings = append(filteredFindings, v)
-		}
-	}
-
-	w, err := output.New(artifactPath, output.JSON)
-	if err != nil {
-		return err
-	}
-	defer w.Close()
-	return w.Write(filteredFindings)
-}
-
 // cancelAfterTimeout cancels the assessment when polling hit its deadline and
 // --cancel-on-timeout is set. A failed cancel is only logged so that the timeout stays the
 // reported error.
@@ -182,133 +81,11 @@ func cancelAfterTimeout(ctx context.Context, client platformapi.ClientWithRespon
 	}
 
 	log := zerolog.Ctx(ctx)
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), afterPollTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), results.AfterPollTimeout)
 	defer cancel()
 	if err := platformapi.CancelAssessment(ctx, client, platform, packageName, task); err != nil {
 		log.Error().Err(err).Msg("Failed to cancel assessment after polling timed out")
 		return
 	}
 	log.Info().Msg("Canceled assessment after polling timed out")
-}
-
-// processResults writes the opt-in artifacts (report, SARIF) and runs the severity gate.
-// Every step is attempted, and their errors are returned together.
-func processResults(ctx context.Context, client platformapi.ClientWithResponsesInterface, config *internal.RunConfig, taskResponse *platformapi.GetAppPlatformPackageAssessmentTaskResponse) error {
-	if !config.SaveReport && config.SarifPath == "" && config.FailOnSeverity == nil {
-		return nil
-	}
-
-	assessment := taskResponse.JSON2XX
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), afterPollTimeout)
-	defer cancel()
-
-	var errs []error
-	if config.SaveReport {
-		errs = append(errs, writeReport(ctx, client, assessment.Ref, config.ArtifactsDir))
-	}
-
-	if config.SarifPath == "" && config.FailOnSeverity == nil {
-		return errors.Join(errs...)
-	}
-
-	findings, err := platformapi.GetFindings(ctx, client, assessment.Task)
-	if err != nil {
-		return errors.Join(append(errs, fmt.Errorf("failed to fetch findings: %w", err))...)
-	}
-	var items []platformapi.GetAssessmentTaskFindings_2XX_Item
-	if findings != nil {
-		items = *findings
-	}
-
-	if config.SarifPath != "" {
-		errs = append(errs, writeSarif(ctx, items, assessment.Platform, assessment.Package, config))
-	}
-
-	if config.FailOnSeverity != nil {
-		errs = append(errs, checkSeverity(items, *config.FailOnSeverity))
-	}
-
-	return errors.Join(errs...)
-}
-
-func writeReport(ctx context.Context, client platformapi.ClientWithResponsesInterface, ref types.UUID, dir string) error {
-	body, err := platformapi.DownloadReportPDF(ctx, client, ref)
-	if err != nil {
-		return fmt.Errorf("failed to download report: %w", err)
-	}
-
-	path := filepath.Join(dir, "report.pdf")
-	if err := os.WriteFile(path, body, 0o644); err != nil { //nolint:gosec // reports are meant to be shared as CI artifacts
-		return fmt.Errorf("failed to write report: %w", err)
-	}
-	zerolog.Ctx(ctx).Info().Str("ArtifactPath", path).Msg("Wrote report")
-	return nil
-}
-
-func writeSarif(ctx context.Context, findings []platformapi.GetAssessmentTaskFindings_2XX_Item, platform, packageName string, config *internal.RunConfig) error {
-	sarifLog := sarif.Convert(findings, sarif.Params{
-		Platform:    platform,
-		PackageName: packageName,
-		ToolVersion: toolVersion(),
-		MinSeverity: config.SarifMinSeverity,
-	})
-
-	if err := os.MkdirAll(filepath.Dir(config.SarifPath), os.ModePerm); err != nil {
-		return fmt.Errorf("failed to write SARIF file: %w", err)
-	}
-
-	w, err := output.New(config.SarifPath, output.JSON)
-	if err != nil {
-		return fmt.Errorf("failed to write SARIF file: %w", err)
-	}
-	defer w.Close()
-	if err := w.Write(sarifLog); err != nil {
-		return fmt.Errorf("failed to write SARIF file: %w", err)
-	}
-
-	zerolog.Ctx(ctx).Info().Str("ArtifactPath", config.SarifPath).Int("Results", len(sarifLog.Runs[0].Results)).Msg("Wrote SARIF file")
-	return nil
-}
-
-// checkSeverity fails when any affected finding is at or above threshold.
-func checkSeverity(findings []platformapi.GetAssessmentTaskFindings_2XX_Item, threshold severity.Level) error {
-	var checks []string
-	for _, f := range findings {
-		if f.Affected && severity.Of(f.Severity) >= threshold {
-			checks = append(checks, f.CheckId)
-		}
-	}
-
-	if len(checks) == 0 {
-		return nil
-	}
-	noun := "findings"
-	if len(checks) == 1 {
-		noun = "finding"
-	}
-	return fmt.Errorf("found %d affected %s at or above %s severity: %s", len(checks), noun, threshold, strings.Join(checks, ", "))
-}
-
-// writeResult writes the completed assessment and returns the gate failures: the score gate
-// first, keeping its original message, then any errors from processResults.
-func writeResult(ctx context.Context, w *output.CLIWriter, config *internal.RunConfig, taskResponse *platformapi.GetAppPlatformPackageAssessmentTaskResponse, resultsErr error) error {
-	log := zerolog.Ctx(ctx)
-
-	if !isAboveMinimum(taskResponse, config.MinimumScore) {
-		log.Debug().Any("Task", taskResponse).Msg("Task")
-		if err := w.Write(taskResponse.JSON2XX); err != nil {
-			return err
-		}
-		return errors.Join(fmt.Errorf("the score %.2f is less than the required minimum %d", *taskResponse.JSON2XX.AdjustedScore, config.MinimumScore), resultsErr)
-	}
-
-	if resultsErr != nil {
-		if err := w.Write(taskResponse.JSON2XX); err != nil {
-			return err
-		}
-		return resultsErr
-	}
-
-	log.Info().Msg("Succeeded")
-	return w.Write(taskResponse.JSON2XX)
 }
