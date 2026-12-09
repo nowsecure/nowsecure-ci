@@ -1,0 +1,4 @@
+package: platformapi
+generate:
+  client: true
+  models: true

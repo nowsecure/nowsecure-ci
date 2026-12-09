@@ -1,10 +1,14 @@
 package internal
 
 import (
+	"path/filepath"
 	"testing"
 
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
 
 func TestValidateHost(t *testing.T) {
@@ -43,6 +47,95 @@ func TestValidateHost(t *testing.T) {
 		t.Run("rejects "+input, func(t *testing.T) {
 			_, err := validateHost("api_host", input)
 			require.ErrorContains(t, err, "api_host")
+		})
+	}
+}
+
+func TestNewRunConfigArtifactsDir(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "artifacts")
+	v := viper.New()
+	v.Set("api_host", "https://api.nowsecure.com")
+	v.Set("token", "some-token")
+	v.Set("output_format", "json")
+	v.Set("log_level", "info")
+	v.Set("poll_for_minutes", 1)
+	v.Set("save_findings", true)
+	v.Set("artifacts_dir", dir)
+
+	config, err := NewRunConfig(v)
+	require.NoError(t, err)
+	assert.Equal(t, dir, config.ArtifactsDir)
+	assert.Equal(t, filepath.Join(dir, "findings.json"), config.FindingsArtifactPath)
+	assert.DirExists(t, dir)
+}
+
+func phase1Viper(t *testing.T) *viper.Viper {
+	v := viper.New()
+	v.Set("api_host", "https://api.nowsecure.com")
+	v.Set("token", "some-token")
+	v.Set("output_format", "json")
+	v.Set("log_level", "info")
+	v.Set("artifacts_dir", filepath.Join(t.TempDir(), "artifacts"))
+	v.Set("poll_for_minutes", 1)
+	return v
+}
+
+func TestNewRunConfigPhase1Defaults(t *testing.T) {
+	config, err := NewRunConfig(phase1Viper(t))
+	require.NoError(t, err)
+	assert.Empty(t, config.SarifPath)
+	assert.False(t, config.SaveReport)
+	assert.Equal(t, severity.Info, config.SarifMinSeverity)
+	assert.Nil(t, config.FailOnSeverity)
+	assert.False(t, config.CancelOnTimeout)
+}
+
+func TestNewRunConfigPhase1Options(t *testing.T) {
+	v := phase1Viper(t)
+	v.Set("sarif_file", "out.sarif")
+	// env values arrive as strings, e.g. NS_SAVE_REPORT=true
+	v.Set("save_report", "true")
+	v.Set("sarif_min_severity", "Medium")
+	v.Set("fail_on_severity", "high")
+	v.Set("cancel_on_timeout", true)
+
+	config, err := NewRunConfig(v)
+	require.NoError(t, err)
+	assert.Equal(t, "out.sarif", config.SarifPath)
+	assert.True(t, config.SaveReport)
+	assert.Equal(t, severity.Medium, config.SarifMinSeverity)
+	require.NotNil(t, config.FailOnSeverity)
+	assert.Equal(t, severity.High, *config.FailOnSeverity)
+	assert.True(t, config.CancelOnTimeout)
+	assert.DirExists(t, config.ArtifactsDir, "reports need the artifacts dir")
+}
+
+func TestNewRunConfigPhase1Invalid(t *testing.T) {
+	cases := map[string]struct {
+		key, value, err string
+		noPoll          bool
+		sarif           bool
+	}{
+		"sarif without polling":             {"sarif_file", "out.sarif", "cannot set sarif-file without setting a nonzero poll-for-minutes", true, false},
+		"report without polling":            {"save_report", "true", "cannot set save-report without setting a nonzero poll-for-minutes", true, false},
+		"severity gate without polling":     {"fail_on_severity", "high", "cannot set fail-on-severity without setting a nonzero poll-for-minutes", true, false},
+		"unknown sarif min severity":        {"sarif_min_severity", "severe", "invalid sarif-min-severity", false, true},
+		"sarif severity without sarif file": {"sarif_min_severity", "high", "cannot set sarif-min-severity without setting sarif-file", false, false},
+		"unknown fail-on-severity severity": {"fail_on_severity", "severe", "invalid fail-on-severity", false, false},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			v := phase1Viper(t)
+			if tc.noPoll {
+				v.Set("poll_for_minutes", 0)
+			}
+			v.Set(tc.key, tc.value)
+			if tc.sarif {
+				v.Set("sarif_file", "out.sarif")
+			}
+			_, err := NewRunConfig(v)
+			require.ErrorContains(t, err, tc.err)
 		})
 	}
 }

@@ -1,0 +1,30 @@
+# Paths from api/openapi.json that are generated into internal/platformapi/client.oapi.go.
+# Add a path here, then run `make generate`.
+/account/user
+/account/user/{ref}
+/app
+/app/{platform}/{package}
+/app/{platform}/{package}/assessment
+/app/{platform}/{package}/assessment/{task}
+/app/{platform}/{package}/assessment/{task}/_raw
+/app/{platform}/{package}/assessment/{task}/cancel
+/app/{platform}/{package}/assessment/{task}/report
+/app/{platform}/{package}/assessment/{task}/results
+/app/{platform}/{package}/binary
+/app/{platform}/{package}/build
+/app/{platform}/{package}/config
+/app/{platform}/{package}/runner
+/assessment/{ref}/report.html
+/assessment/{ref}/report.json
+/assessment/{ref}/report.pdf
+/assessment/{task}/findings
+/assessment/{task}/summary
+/binary
+/binary/{digest}/analysis
+/build
+/build/{platform}/{package}
+/login/token
+/my/organization
+/resource/_change_app_group/{appRef}/from/{currentGroupRef}/to/{newGroupRef}
+/user/token
+/user/token/refresh

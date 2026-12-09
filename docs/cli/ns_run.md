@@ -5,12 +5,17 @@ Run an assessment for a given application
 ### Options
 
 ```
-      --analysis-type string   One of: full, static, sbom (default "full")
-      --artifacts-dir string   directory in which to put artifacts (default "$PWD")
-  -h, --help                   help for run
-      --minimum-score int      score threshold below which we exit code 1
-      --poll-for-minutes int   polling max duration (default 60)
-      --save-findings          fetch all findings associated with an assessment and write to $PWD/findings.json
+      --analysis-type string        One of: full, static, sbom (default "full")
+      --artifacts-dir string        directory in which to put artifacts (default "$PWD")
+      --cancel-on-timeout           cancel the assessment if polling times out
+      --fail-on-severity string     exit code 1 if any affected finding is at or above this severity
+  -h, --help                        help for run
+      --minimum-score int           score threshold below which we exit code 1
+      --poll-for-minutes int        polling max duration (default 60)
+      --sarif-file string           write affected findings as SARIF 2.1.0 to this path (e.g. for GitHub code scanning)
+      --sarif-min-severity string   only include findings at or above this severity in the --sarif-file output; one of: info, low, medium, high, critical
+      --save-findings               fetch all findings associated with an assessment and write to $PWD/findings.json
+      --save-report                 download the assessment report PDF and write to $PWD/report.pdf
 ```
 
 ### Options inherited from parent commands
