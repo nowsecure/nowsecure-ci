@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"github.com/nowsecure/nowsecure-ci/cmd/ns/assessment"
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/run"
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/whoami"
@@ -79,6 +80,7 @@ func RootCommand(ctx context.Context, v *viper.Viper, config *internal.BaseConfi
 
 	rootCmd.AddCommand(
 		run.RunCommand(ctx, v, config),
+		assessment.Command(v, config),
 		whoami.Command(v, config),
 	)
 

@@ -18,6 +18,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
 	"github.com/nowsecure/nowsecure-ci/internal"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
+	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
 
@@ -85,8 +86,8 @@ func assertGolden(t *testing.T, name, file string, got []byte) {
 }
 
 func TestGolden(t *testing.T) {
-	toolVersion = func() string { return "test" }
-	t.Cleanup(func() { toolVersion = version.Version })
+	results.ToolVersion = func() string { return "test" }
+	t.Cleanup(func() { results.ToolVersion = version.Version })
 
 	const (
 		packageName = "com.example.app"
@@ -221,6 +222,19 @@ func TestGolden(t *testing.T) {
 			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByID(ctx, appID, c) },
 		},
 		{
+			name: "package_poll_findings_sarif_gate",
+			routes: []fixtureRoute{
+				{http.MethodPost, assessment, "build.json"},
+				{http.MethodGet, task, "assessment_completed.json"},
+				{http.MethodGet, findings, "findings.json"},
+			},
+			poll:           true,
+			saveFindings:   true,
+			sarif:          true,
+			failOnSeverity: &high,
+			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByPackage(ctx, packageName, c) },
+		},
+		{
 			name: "package_poll_timeout_cancel",
 			routes: []fixtureRoute{
 				{http.MethodPost, assessment, "build.json"},
@@ -286,6 +300,14 @@ func TestGolden(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, want, got, "report.pdf should be saved byte for byte")
 			}
+
+			findingsRequests := 0
+			for _, r := range doer.requests {
+				if r == http.MethodGet+" "+findings {
+					findingsRequests++
+				}
+			}
+			require.LessOrEqual(t, findingsRequests, 1, "findings should be fetched at most once")
 
 			if tc.cancelOnTimeout {
 				require.Contains(t, doer.requests, http.MethodPost+" "+cancel, "assessment should be canceled")

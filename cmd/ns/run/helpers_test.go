@@ -18,6 +18,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal"
 	"github.com/nowsecure/nowsecure-ci/internal/output"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
+	"github.com/nowsecure/nowsecure-ci/internal/results"
 )
 
 func GetTestConfig(t *testing.T, doer *platformapi.TestRequestDoer) *internal.RunConfig {
@@ -39,13 +40,15 @@ func GetTestConfig(t *testing.T, doer *platformapi.TestRequestDoer) *internal.Ru
 			Output:         "",
 			OutputFormat:   output.JSON,
 		},
-		AnalysisType:         "full",
-		PollForMinutes:       0,
-		PollingInterval:      time.Second,
-		MinimumScore:         0,
-		Platform:             "android",
-		FindingsArtifactPath: "",
-		ArtifactsDir:         "",
+		Options: results.Options{
+			MinimumScore:         0,
+			FindingsArtifactPath: "",
+			ArtifactsDir:         "",
+		},
+		AnalysisType:    "full",
+		PollForMinutes:  0,
+		PollingInterval: time.Second,
+		Platform:        "android",
 	}
 
 	return config
