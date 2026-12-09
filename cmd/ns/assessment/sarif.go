@@ -18,7 +18,7 @@ func sarifCommand(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
 	sarifCmd := &cobra.Command{
 		Use:   "sarif [ref]",
 		Short: "Write an assessment's affected findings as SARIF 2.1.0",
-		Long: `Write an assessment's affected findings as SARIF 2.1.0, for example for GitHub code scanning.
+		Long: `Write an assessment's affected findings as SARIF 2.1.0.
 
 The assessment must be complete: code scanning closes any alert missing from an upload, so a
 partial set of findings would close real alerts.`,

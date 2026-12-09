@@ -20,6 +20,7 @@ NowSecure command line tool to interact with NowSecure Platform
 
 ### SEE ALSO
 
+* [ns assessment](ns_assessment.md)	 - Work with an existing assessment
 * [ns run](ns_run.md)	 - Run an assessment for a given application
 * [ns whoami](ns_whoami.md)	 - Show the user and organization that the API token belongs to
 
