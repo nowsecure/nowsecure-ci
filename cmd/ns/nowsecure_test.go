@@ -348,3 +348,10 @@ func TestCommandFromConfig(t *testing.T) {
 		require.ErrorContains(t, err, "invalid api_host")
 	})
 }
+
+func TestRunPackageInvalidConfig(t *testing.T) {
+	v, config, ctx := setupTest(t)
+	rootCmd := RootCommand(ctx, v, config)
+	_, _, err := executeCommandC(rootCmd, "--token", "some-token", "run", "package", "com.example", "--android", "--save-findings", "--poll-for-minutes", "0")
+	require.ErrorContains(t, err, "cannot set save-findings without setting a nonzero poll-for-minutes")
+}

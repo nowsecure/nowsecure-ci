@@ -1,0 +1,45 @@
+{
+  "account": "1b1a3f0e-6a52-4a7e-9d3c-6f0a4a1b2c3d",
+  "adjusted_issues": {
+    "high": 2,
+    "medium": 1
+  },
+  "adjusted_score": 85.123456,
+  "application": "5d3c2b1a-0f9e-4d8c-b7a6-958473625140",
+  "binary": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+  "cancelled": false,
+  "config": {
+    "dynamic": {
+      "enabled": true
+    },
+    "static": {
+      "enabled": true
+    }
+  },
+  "created": "2026-01-02T03:04:05.678Z",
+  "creator": "2c2b2a29-2827-4625-a423-222120191817",
+  "events": {
+    "dynamic": []
+  },
+  "favorite": false,
+  "group": "6e6d6c6b-6a69-4867-a665-646362616059",
+  "package": "com.example.app",
+  "platform": "android",
+  "ref": "7f7e7d7c-7b7a-4978-b776-757473727170",
+  "status": {
+    "dynamic": {
+      "state": "completed"
+    },
+    "static": {
+      "state": "completed"
+    }
+  },
+  "task": 987654321,
+  "task_error_code": null,
+  "task_status": "completed",
+  "updated": "2026-01-02T03:04:05.678Z",
+  "unknown_field": "dropped by the typed response",
+  "identified_vuln_map": {
+    "a": 1
+  }
+}

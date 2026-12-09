@@ -95,6 +95,7 @@ func ByFile(ctx context.Context, fileName string, config *internal.RunConfig) er
 	defer cancel()
 	taskResponse, err := pollForResults(ctx, client, ticker, config.Group, buildResponse.Package, buildResponse.Platform, buildResponse.Task)
 	if err != nil {
+		cancelAfterTimeout(ctx, client, config, err, buildResponse.Platform, buildResponse.Package, buildResponse.Task)
 		return err
 	}
 
@@ -105,15 +106,7 @@ func ByFile(ctx context.Context, fileName string, config *internal.RunConfig) er
 		}
 	}
 
-	if !isAboveMinimum(taskResponse, config.MinimumScore) {
-		log.Debug().Any("Task", taskResponse).Msg("Task")
-		if err := w.Write(taskResponse.JSON2XX); err != nil {
-			return err
-		}
-		return fmt.Errorf("the score %.2f is less than the required minimum %d", *taskResponse.JSON2XX.AdjustedScore, config.MinimumScore)
-	}
+	resultsErr := processResults(ctx, client, config, taskResponse)
 
-	log.Info().Msg("Succeeded")
-
-	return w.Write(taskResponse.JSON2XX)
+	return writeResult(ctx, w, config, taskResponse, resultsErr)
 }

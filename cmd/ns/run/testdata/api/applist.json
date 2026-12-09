@@ -1,0 +1,11 @@
+[
+  {
+    "account": "1b1a3f0e-6a52-4a7e-9d3c-6f0a4a1b2c3d",
+    "group": "6e6d6c6b-6a69-4867-a665-646362616059",
+    "package": "com.example.app",
+    "platform": "android",
+    "ref": "5d3c2b1a-0f9e-4d8c-b7a6-958473625140",
+    "created": "2026-01-01T00:00:00Z",
+    "title": "Example"
+  }
+]

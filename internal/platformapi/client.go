@@ -3,6 +3,9 @@ package platformapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"os"
 
@@ -16,7 +19,7 @@ type LoggingDoer struct {
 }
 
 func (ld *LoggingDoer) Do(req *http.Request) (*http.Response, error) {
-	zerolog.Ctx(req.Context()).Debug().Str("Path", req.URL.Path).Str("Query", req.URL.RawQuery).Msg("Platform request")
+	zerolog.Ctx(req.Context()).Debug().Str("Host", req.URL.Host).Str("Path", req.URL.Path).Str("Query", req.URL.RawQuery).Msg("Platform request")
 	resp, err := ld.client.Do(req)
 	if resp != nil {
 		zerolog.Ctx(req.Context()).Debug().Str("Status", resp.Status).Msg("Platform response")
@@ -159,7 +162,7 @@ func GetAssessment(ctx context.Context, client ClientWithResponsesInterface, p G
 		GetAppPlatformPackageAssessmentTaskParamsPlatform(p.Platform),
 		p.PackageName,
 		//TODO: This cast should really not have to happen
-		int(p.TaskId),
+		int64(p.TaskId),
 		&GetAppPlatformPackageAssessmentTaskParams{Group: Ptr(p.Group.String())},
 	)
 	if err != nil {
@@ -180,7 +183,8 @@ func GetAssessment(ctx context.Context, client ClientWithResponsesInterface, p G
 func GetFindings(ctx context.Context, client ClientWithResponsesInterface, task float64) (*[]GetAssessmentTaskFindings_2XX_Item, error) {
 	resp, err := client.GetAssessmentTaskFindingsWithResponse(
 		ctx,
-		task,
+		//TODO: This cast should really not have to happen
+		int64(task),
 		nil,
 	)
 	if err != nil {
@@ -196,4 +200,138 @@ func GetFindings(ctx context.Context, client ClientWithResponsesInterface, task 
 	}
 
 	return resp.JSON2XX, nil
+}
+
+func CancelAssessment(ctx context.Context, client ClientWithResponsesInterface, platform, packageName string, task float64) error {
+	resp, err := client.PostAppPlatformPackageAssessmentTaskCancelWithResponse(
+		ctx,
+		PostAppPlatformPackageAssessmentTaskCancelParamsPlatform(platform),
+		packageName,
+		int64(task),
+	)
+	if err != nil {
+		return err
+	}
+
+	if resp.HTTPResponse.StatusCode >= 400 && resp.HTTPResponse.StatusCode < 500 {
+		return statusError(resp.HTTPResponse, resp.JSON4XX)
+	}
+
+	if resp.HTTPResponse.StatusCode >= 500 {
+		return statusError(resp.HTTPResponse, resp.JSON5XX)
+	}
+
+	return nil
+}
+
+// DownloadReportPDF returns the assessment report as a PDF. The platform also serves
+// report.json and report.html, but both are deprecated aliases that return the same PDF.
+func DownloadReportPDF(ctx context.Context, client ClientWithResponsesInterface, ref types.UUID) ([]byte, error) {
+	resp, err := client.GetAssessmentRefReportPdfWithResponse(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.HTTPResponse.StatusCode >= 400 && resp.HTTPResponse.StatusCode < 500 {
+		return nil, statusError(resp.HTTPResponse, resp.JSON4XX)
+	}
+
+	if resp.HTTPResponse.StatusCode >= 500 {
+		return nil, statusError(resp.HTTPResponse, resp.JSON5XX)
+	}
+
+	return resp.Body, nil
+}
+
+// statusError avoids returning a typed nil when an error response has no JSON body.
+func statusError(resp *http.Response, labErr *LabRouteError) error {
+	if labErr != nil {
+		if labErr.Status == nil {
+			return fmt.Errorf("%s: %w", resp.Status, labErr)
+		}
+		return labErr
+	}
+	return fmt.Errorf("unexpected response status %s", resp.Status)
+}
+
+// UserSummary is the subset of a user that callers need. The full generated UserModel is
+// not used because its timestamp fields fail to decode when the API sends empty strings.
+type UserSummary struct {
+	Ref              types.UUID `json:"ref"`
+	Name             string     `json:"name"`
+	Email            *string    `json:"email"`
+	Username         *string    `json:"username"`
+	IsServiceAccount bool       `json:"is_service_account"`
+}
+
+// OrganizationSummary is the subset of an organization that callers need; see UserSummary.
+type OrganizationSummary struct {
+	Ref  types.UUID `json:"ref"`
+	Name string     `json:"name"`
+}
+
+// rawClient is the generated client's non-parsing request methods, which ClientWithResponses
+// exposes through its embedded ClientInterface.
+type rawClient interface {
+	GetAccountUserRef(ctx context.Context, ref types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetMyOrganization(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+func asRawClient(client ClientWithResponsesInterface) (rawClient, error) {
+	raw, ok := client.(rawClient)
+	if !ok {
+		return nil, errors.New("platform client does not support raw requests")
+	}
+	return raw, nil
+}
+
+// decodeLoose decodes only the fields declared on out, so unrelated malformed fields in the
+// response do not cause a failure.
+func decodeLoose(resp *http.Response, out any) error {
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+
+	if resp.StatusCode >= 400 {
+		labErr := &LabRouteError{}
+		if json.Unmarshal(body, labErr) != nil {
+			labErr = nil
+		}
+		return statusError(resp, labErr)
+	}
+
+	return json.Unmarshal(body, out)
+}
+
+func GetUser(ctx context.Context, client ClientWithResponsesInterface, ref types.UUID) (*UserSummary, error) {
+	raw, err := asRawClient(client)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := raw.GetAccountUserRef(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
+	user := &UserSummary{}
+	return user, decodeLoose(resp, user)
+}
+
+func GetMyOrganization(ctx context.Context, client ClientWithResponsesInterface) (*OrganizationSummary, error) {
+	raw, err := asRawClient(client)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := raw.GetMyOrganization(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	org := &OrganizationSummary{}
+	return org, decodeLoose(resp, org)
 }

@@ -5,4 +5,5 @@ locale = "en-us"
 # excluded file
 extend-exclude = [
    "go.sum", "go.mod", # these files are specific to Go, they shouldn't get parsed for typos
+   "api/openapi.json", # vendored platform spec (`make spec`); typos are upstream's, and it lists country codes
 ]
