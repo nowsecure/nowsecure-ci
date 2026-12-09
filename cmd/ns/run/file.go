@@ -13,6 +13,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal"
 	"github.com/nowsecure/nowsecure-ci/internal/output"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
+	"github.com/nowsecure/nowsecure-ci/internal/results"
 )
 
 func FileCommand(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
@@ -93,20 +94,21 @@ func ByFile(ctx context.Context, fileName string, config *internal.RunConfig) er
 	ticker := time.NewTicker(1 * config.PollingInterval)
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(config.PollForMinutes)*config.PollingInterval)
 	defer cancel()
-	taskResponse, err := pollForResults(ctx, client, ticker, config.Group, buildResponse.Package, buildResponse.Platform, buildResponse.Task)
+	taskResponse, err := results.Poll(ctx, client, ticker, config.Group, buildResponse.Package, buildResponse.Platform, buildResponse.Task)
 	if err != nil {
 		cancelAfterTimeout(ctx, client, config, err, buildResponse.Platform, buildResponse.Package, buildResponse.Task)
 		return err
 	}
 
+	findings := results.NewFindings(client, buildResponse.Task)
 	if config.FindingsArtifactPath != "" {
-		err := writeFindings(ctx, client, buildResponse.Task, config.FindingsArtifactPath)
+		err := results.WriteFindings(ctx, findings, config.FindingsArtifactPath)
 		if err != nil {
 			zerolog.Ctx(ctx).Error().Err(err).Str("ArtifactPath", config.FindingsArtifactPath).Msg("Failed to write findings artifact")
 		}
 	}
 
-	resultsErr := processResults(ctx, client, config, taskResponse)
+	resultsErr := results.Process(ctx, client, config.Options, taskResponse, findings)
 
-	return writeResult(ctx, w, config, taskResponse, resultsErr)
+	return results.WriteResult(ctx, w, config.Options, taskResponse, resultsErr)
 }
