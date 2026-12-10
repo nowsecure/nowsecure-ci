@@ -26,7 +26,15 @@ func getCommand(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
 
 With --poll-for-minutes, wait for the assessment to finish. The score and severity gates and
 the artifacts (--save-findings, --save-report, --sarif-file) behave as they do for 'ns run'
-and only work when the assessment has completed.`,
+and only work when the assessment has completed. If findings.json can't be written, the
+command exits 1, as 'ns run package' does.
+
+Without gates or artifacts, an assessment that is still running is printed and the command
+exits 0, logging "Assessment not yet complete".
+
+These options share their config file keys and NS_ environment variables with 'ns run'
+(e.g. poll_for_minutes / NS_POLL_FOR_MINUTES, minimum_score / NS_MINIMUM_SCORE), so a value
+set for 'ns run' also applies here. Flags override them.`,
 		Example: `# Start an assessment in one job...
 ns run file app.apk --poll-for-minutes 0 -o run.json
 
@@ -103,7 +111,7 @@ func Get(ctx context.Context, t target, config *internal.AssessmentConfig) error
 
 	if err := notComplete(resp); err != nil {
 		if !wantsResults(config.Options) {
-			zerolog.Ctx(ctx).Info().Msg("Succeeded")
+			zerolog.Ctx(ctx).Info().Msg("Assessment not yet complete")
 			return w.Write(resp.JSON2XX)
 		}
 		return errors.Join(w.Write(resp.JSON2XX), fmt.Errorf("%w; use --poll-for-minutes to wait for it", err))

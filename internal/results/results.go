@@ -239,7 +239,6 @@ func WriteSarif(ctx context.Context, findings []platformapi.GetAssessmentTaskFin
 		return fmt.Errorf("failed to write SARIF file: %w", err)
 	}
 
-	// Info logs go to stdout, so only log when stdout isn't the SARIF itself.
 	if path != "" {
 		zerolog.Ctx(ctx).Info().Str("ArtifactPath", path).Int("Results", len(sarifLog.Runs[0].Results)).Msg("Wrote SARIF file")
 	}
