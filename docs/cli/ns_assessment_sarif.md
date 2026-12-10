@@ -4,7 +4,7 @@ Write an assessment's affected findings as SARIF 2.1.0
 
 ### Synopsis
 
-Write an assessment's affected findings as SARIF 2.1.0, for example for GitHub code scanning.
+Write an assessment's affected findings as SARIF 2.1.0.
 
 The assessment must be complete: code scanning closes any alert missing from an upload, so a
 partial set of findings would close real alerts.
@@ -48,5 +48,5 @@ ns assessment sarif YOUR_ASSESSMENT_REF --task 123456 --platform android --packa
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Work with an existing assessment
+* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
 

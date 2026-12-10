@@ -47,5 +47,5 @@ ns assessment cancel YOUR_ASSESSMENT_REF --task 123456
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Work with an existing assessment
+* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
 
