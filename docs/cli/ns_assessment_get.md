@@ -7,8 +7,8 @@ Show an assessment, optionally waiting for it to finish and gating on the result
 Show an assessment's current state.
 
 With --poll-for-minutes, wait for the assessment to finish. The score and severity gates and
-the artifacts (--save-findings, --save-report, --sarif-file) behave as they do for 'ns run',
-and need a complete assessment.
+the artifacts (--save-findings, --save-report, --sarif-file) behave as they do for 'ns run'
+and only work when the assessment has completed.
 
 ```
 ns assessment get [ref] [flags]
@@ -62,5 +62,5 @@ ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Work with an existing assessment
+* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
 

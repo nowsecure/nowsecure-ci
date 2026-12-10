@@ -37,5 +37,5 @@ ns assessment sbom --from run.json -o sbom.cdx.json
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Work with an existing assessment
+* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
 

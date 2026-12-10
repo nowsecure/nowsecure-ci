@@ -1,15 +1,15 @@
 ## ns assessment
 
-Work with an existing assessment
+Get results from an existing assessment
 
 ### Synopsis
 
-Work with an existing assessment, for example to gate a pipeline on an assessment that
-an earlier job started with 'ns run ... --poll-for-minutes 0'.
+Work with an existing assessment: check its status, wait for it to finish, fail the
+pipeline if the score or findings don't meet a threshold, download its SBOM or SARIF,
+or cancel it.
 
-Identify the assessment by its ref, or with --from pointing at the JSON that 'ns run' wrote.
-Some commands also need the assessment's task ID, platform and package; --from supplies
-these, or pass --task, --platform and --package.
+Useful when one job starts an assessment with 'ns run ... --poll-for-minutes 0' and a
+later job checks its results.
 
 ### Options
 
