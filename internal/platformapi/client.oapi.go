@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"net/http"
@@ -353,6 +354,21 @@ const (
 const (
 	PostAppPlatformPackageRunnerParamsPlatformAndroid PostAppPlatformPackageRunnerParamsPlatform = "android"
 	PostAppPlatformPackageRunnerParamsPlatformIos     PostAppPlatformPackageRunnerParamsPlatform = "ios"
+)
+
+// Defines values for GetAssessmentRefCyclonedxParamsSpecVersion.
+const (
+	N13 GetAssessmentRefCyclonedxParamsSpecVersion = "1.3"
+	N14 GetAssessmentRefCyclonedxParamsSpecVersion = "1.4"
+	N15 GetAssessmentRefCyclonedxParamsSpecVersion = "1.5"
+	N16 GetAssessmentRefCyclonedxParamsSpecVersion = "1.6"
+	N17 GetAssessmentRefCyclonedxParamsSpecVersion = "1.7"
+)
+
+// Defines values for GetAssessmentRefCyclonedxParamsFormat.
+const (
+	Json GetAssessmentRefCyclonedxParamsFormat = "json"
+	Xml  GetAssessmentRefCyclonedxParamsFormat = "xml"
 )
 
 // Defines values for GetAssessmentTaskFindingsParamsReport.
@@ -2336,6 +2352,21 @@ type PostAppPlatformPackageRunnerParams struct {
 // PostAppPlatformPackageRunnerParamsPlatform defines parameters for PostAppPlatformPackageRunner.
 type PostAppPlatformPackageRunnerParamsPlatform string
 
+// GetAssessmentRefCyclonedxParams defines parameters for GetAssessmentRefCyclonedx.
+type GetAssessmentRefCyclonedxParams struct {
+	// SpecVersion CycloneDX specification version. Defaults to 1.7. Versions 1.4–1.7 are supported; 1.3 returns the legacy XML report.
+	SpecVersion *GetAssessmentRefCyclonedxParamsSpecVersion `form:"specVersion,omitempty" json:"specVersion,omitempty"`
+
+	// Format Output format. Defaults to XML. JSON is available for spec versions 1.4–1.7; the legacy 1.3 report is XML only.
+	Format *GetAssessmentRefCyclonedxParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetAssessmentRefCyclonedxParamsSpecVersion defines parameters for GetAssessmentRefCyclonedx.
+type GetAssessmentRefCyclonedxParamsSpecVersion string
+
+// GetAssessmentRefCyclonedxParamsFormat defines parameters for GetAssessmentRefCyclonedx.
+type GetAssessmentRefCyclonedxParamsFormat string
+
 // GetAssessmentTaskFindingsParams defines parameters for GetAssessmentTaskFindings.
 type GetAssessmentTaskFindingsParams struct {
 	// Group The group of the assessment to get findings for.
@@ -3534,6 +3565,9 @@ type ClientInterface interface {
 
 	PostApp(ctx context.Context, params *PostAppParams, body PostAppJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PostAppAssessmentTaskTaskCancel request
+	PostAppAssessmentTaskTaskCancel(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetAppPlatformPackage request
 	GetAppPlatformPackage(ctx context.Context, platform GetAppPlatformPackageParamsPlatform, pPackage string, params *GetAppPlatformPackageParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -3579,6 +3613,9 @@ type ClientInterface interface {
 	PostAppPlatformPackageRunnerWithBody(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	PostAppPlatformPackageRunner(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, body PostAppPlatformPackageRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAssessmentRefCyclonedx request
+	GetAssessmentRefCyclonedx(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAssessmentRefReportHtml request
 	GetAssessmentRefReportHtml(ctx context.Context, ref openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -3689,6 +3726,18 @@ func (c *Client) PostAppWithBody(ctx context.Context, params *PostAppParams, con
 
 func (c *Client) PostApp(ctx context.Context, params *PostAppParams, body PostAppJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPostAppRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostAppAssessmentTaskTaskCancel(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostAppAssessmentTaskTaskCancelRequest(c.Server, task)
 	if err != nil {
 		return nil, err
 	}
@@ -3881,6 +3930,18 @@ func (c *Client) PostAppPlatformPackageRunnerWithBody(ctx context.Context, platf
 
 func (c *Client) PostAppPlatformPackageRunner(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, body PostAppPlatformPackageRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPostAppPlatformPackageRunnerRequest(c.Server, platform, pPackage, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetAssessmentRefCyclonedx(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAssessmentRefCyclonedxRequest(c.Server, ref, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4413,6 +4474,40 @@ func NewPostAppRequestWithBody(server string, params *PostAppParams, contentType
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPostAppAssessmentTaskTaskCancelRequest generates requests for PostAppAssessmentTaskTaskCancel
+func NewPostAppAssessmentTaskTaskCancelRequest(server string, task int64) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "task", runtime.ParamLocationPath, task)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/app/assessment/task/%s/cancel", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -5434,6 +5529,78 @@ func NewPostAppPlatformPackageRunnerRequestWithBody(server string, platform Post
 	return req, nil
 }
 
+// NewGetAssessmentRefCyclonedxRequest generates requests for GetAssessmentRefCyclonedx
+func NewGetAssessmentRefCyclonedxRequest(server string, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "ref", runtime.ParamLocationPath, ref)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/assessment/%s/cyclonedx", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.SpecVersion != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "specVersion", runtime.ParamLocationQuery, *params.SpecVersion); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "format", runtime.ParamLocationQuery, *params.Format); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetAssessmentRefReportHtmlRequest generates requests for GetAssessmentRefReportHtml
 func NewGetAssessmentRefReportHtmlRequest(server string, ref openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -6339,6 +6506,9 @@ type ClientWithResponsesInterface interface {
 
 	PostAppWithResponse(ctx context.Context, params *PostAppParams, body PostAppJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAppResponse, error)
 
+	// PostAppAssessmentTaskTaskCancelWithResponse request
+	PostAppAssessmentTaskTaskCancelWithResponse(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*PostAppAssessmentTaskTaskCancelResponse, error)
+
 	// GetAppPlatformPackageWithResponse request
 	GetAppPlatformPackageWithResponse(ctx context.Context, platform GetAppPlatformPackageParamsPlatform, pPackage string, params *GetAppPlatformPackageParams, reqEditors ...RequestEditorFn) (*GetAppPlatformPackageResponse, error)
 
@@ -6384,6 +6554,9 @@ type ClientWithResponsesInterface interface {
 	PostAppPlatformPackageRunnerWithBodyWithResponse(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAppPlatformPackageRunnerResponse, error)
 
 	PostAppPlatformPackageRunnerWithResponse(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, body PostAppPlatformPackageRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAppPlatformPackageRunnerResponse, error)
+
+	// GetAssessmentRefCyclonedxWithResponse request
+	GetAssessmentRefCyclonedxWithResponse(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*GetAssessmentRefCyclonedxResponse, error)
 
 	// GetAssessmentRefReportHtmlWithResponse request
 	GetAssessmentRefReportHtmlWithResponse(ctx context.Context, ref openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetAssessmentRefReportHtmlResponse, error)
@@ -6534,6 +6707,34 @@ func (r PostAppResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PostAppResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostAppAssessmentTaskTaskCancelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON2XX      *struct {
+		// Status The state of the assessment.
+		Status PostAppAssessmentTaskTaskCancel2XXStatus `json:"status"`
+	}
+	JSON4XX *LabRouteError
+	JSON5XX *LabRouteError
+}
+type PostAppAssessmentTaskTaskCancel2XXStatus string
+
+// Status returns HTTPResponse.Status
+func (r PostAppAssessmentTaskTaskCancelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostAppAssessmentTaskTaskCancelResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -7828,6 +8029,84 @@ func (r PostAppPlatformPackageRunnerResponse) StatusCode() int {
 	return 0
 }
 
+type GetAssessmentRefCyclonedxResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		BomFormat            GetAssessmentRefCyclonedx200BomFormat  `json:"bomFormat"`
+		Components           []map[string]interface{}               `json:"components"`
+		Metadata             GetAssessmentRefCyclonedx_200_Metadata `json:"metadata"`
+		SerialNumber         string                                 `json:"serialNumber"`
+		Services             *[]map[string]interface{}              `json:"services,omitempty"`
+		SpecVersion          string                                 `json:"specVersion"`
+		Version              int                                    `json:"version"`
+		AdditionalProperties map[string]interface{}                 `json:"-"`
+	}
+	XML200 *struct {
+		Bom struct {
+			Components []struct {
+				Description string `json:"description"`
+				License     *struct {
+					Licenses struct {
+						License struct {
+							Name string `json:"name"`
+						} `json:"license"`
+					} `json:"licenses"`
+				} `json:"license,omitempty"`
+				Name    string  `json:"name"`
+				Purl    *string `json:"purl,omitempty"`
+				Version string  `json:"version"`
+			} `json:"components"`
+			Metadata struct {
+				Component struct {
+					Name    string `json:"name"`
+					Version string `json:"version"`
+				} `json:"component"`
+				Timestamp time.Time `json:"timestamp"`
+				Tools     struct {
+					Tool struct {
+						Name   GetAssessmentRefCyclonedx200BomMetadataToolsToolName   `json:"name"`
+						Vendor GetAssessmentRefCyclonedx200BomMetadataToolsToolVendor `json:"vendor"`
+					} `json:"tool"`
+				} `json:"tools"`
+			} `json:"metadata"`
+			Services *struct {
+				Service []struct {
+					Name string `json:"name"`
+				} `json:"service"`
+			} `json:"services,omitempty"`
+		} `json:"bom"`
+	}
+	JSON400 *string
+	JSON403 *string
+	JSON4XX *StandardError
+	JSON5XX *StandardError
+}
+type GetAssessmentRefCyclonedx200BomFormat string
+type GetAssessmentRefCyclonedx_200_Metadata struct {
+	Component            *map[string]interface{} `json:"component,omitempty"`
+	Timestamp            time.Time               `json:"timestamp"`
+	AdditionalProperties map[string]interface{}  `json:"-"`
+}
+type GetAssessmentRefCyclonedx200BomMetadataToolsToolName string
+type GetAssessmentRefCyclonedx200BomMetadataToolsToolVendor string
+
+// Status returns HTTPResponse.Status
+func (r GetAssessmentRefCyclonedxResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAssessmentRefCyclonedxResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetAssessmentRefReportHtmlResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -8602,6 +8881,15 @@ func (c *ClientWithResponses) PostAppWithResponse(ctx context.Context, params *P
 	return ParsePostAppResponse(rsp)
 }
 
+// PostAppAssessmentTaskTaskCancelWithResponse request returning *PostAppAssessmentTaskTaskCancelResponse
+func (c *ClientWithResponses) PostAppAssessmentTaskTaskCancelWithResponse(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*PostAppAssessmentTaskTaskCancelResponse, error) {
+	rsp, err := c.PostAppAssessmentTaskTaskCancel(ctx, task, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostAppAssessmentTaskTaskCancelResponse(rsp)
+}
+
 // GetAppPlatformPackageWithResponse request returning *GetAppPlatformPackageResponse
 func (c *ClientWithResponses) GetAppPlatformPackageWithResponse(ctx context.Context, platform GetAppPlatformPackageParamsPlatform, pPackage string, params *GetAppPlatformPackageParams, reqEditors ...RequestEditorFn) (*GetAppPlatformPackageResponse, error) {
 	rsp, err := c.GetAppPlatformPackage(ctx, platform, pPackage, params, reqEditors...)
@@ -8742,6 +9030,15 @@ func (c *ClientWithResponses) PostAppPlatformPackageRunnerWithResponse(ctx conte
 		return nil, err
 	}
 	return ParsePostAppPlatformPackageRunnerResponse(rsp)
+}
+
+// GetAssessmentRefCyclonedxWithResponse request returning *GetAssessmentRefCyclonedxResponse
+func (c *ClientWithResponses) GetAssessmentRefCyclonedxWithResponse(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*GetAssessmentRefCyclonedxResponse, error) {
+	rsp, err := c.GetAssessmentRefCyclonedx(ctx, ref, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAssessmentRefCyclonedxResponse(rsp)
 }
 
 // GetAssessmentRefReportHtmlWithResponse request returning *GetAssessmentRefReportHtmlResponse
@@ -9064,6 +9361,49 @@ func ParsePostAppResponse(rsp *http.Response) (*PostAppResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 2:
 		var dest LabApp
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON2XX = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 4:
+		var dest LabRouteError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON4XX = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 5:
+		var dest LabRouteError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON5XX = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostAppAssessmentTaskTaskCancelResponse parses an HTTP response from a PostAppAssessmentTaskTaskCancelWithResponse call
+func ParsePostAppAssessmentTaskTaskCancelResponse(rsp *http.Response) (*PostAppAssessmentTaskTaskCancelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostAppAssessmentTaskTaskCancelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 2:
+		var dest struct {
+			// Status The state of the assessment.
+			Status PostAppAssessmentTaskTaskCancel2XXStatus `json:"status"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -10466,6 +10806,113 @@ func ParsePostAppPlatformPackageRunnerResponse(rsp *http.Response) (*PostAppPlat
 			return nil, err
 		}
 		response.JSON5XX = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAssessmentRefCyclonedxResponse parses an HTTP response from a GetAssessmentRefCyclonedxWithResponse call
+func ParseGetAssessmentRefCyclonedxResponse(rsp *http.Response) (*GetAssessmentRefCyclonedxResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAssessmentRefCyclonedxResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			BomFormat            GetAssessmentRefCyclonedx200BomFormat  `json:"bomFormat"`
+			Components           []map[string]interface{}               `json:"components"`
+			Metadata             GetAssessmentRefCyclonedx_200_Metadata `json:"metadata"`
+			SerialNumber         string                                 `json:"serialNumber"`
+			Services             *[]map[string]interface{}              `json:"services,omitempty"`
+			SpecVersion          string                                 `json:"specVersion"`
+			Version              int                                    `json:"version"`
+			AdditionalProperties map[string]interface{}                 `json:"-"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest string
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest string
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 4:
+		var dest StandardError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON4XX = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 5:
+		var dest StandardError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON5XX = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "xml") && rsp.StatusCode == 200:
+		var dest struct {
+			Bom struct {
+				Components []struct {
+					Description string `json:"description"`
+					License     *struct {
+						Licenses struct {
+							License struct {
+								Name string `json:"name"`
+							} `json:"license"`
+						} `json:"licenses"`
+					} `json:"license,omitempty"`
+					Name    string  `json:"name"`
+					Purl    *string `json:"purl,omitempty"`
+					Version string  `json:"version"`
+				} `json:"components"`
+				Metadata struct {
+					Component struct {
+						Name    string `json:"name"`
+						Version string `json:"version"`
+					} `json:"component"`
+					Timestamp time.Time `json:"timestamp"`
+					Tools     struct {
+						Tool struct {
+							Name   GetAssessmentRefCyclonedx200BomMetadataToolsToolName   `json:"name"`
+							Vendor GetAssessmentRefCyclonedx200BomMetadataToolsToolVendor `json:"vendor"`
+						} `json:"tool"`
+					} `json:"tools"`
+				} `json:"metadata"`
+				Services *struct {
+					Service []struct {
+						Name string `json:"name"`
+					} `json:"service"`
+				} `json:"services,omitempty"`
+			} `json:"bom"`
+		}
+		if err := xml.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.XML200 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/plain) unsupported
 
 	}
 

@@ -3,6 +3,7 @@
 /account/user
 /account/user/{ref}
 /app
+/app/assessment/task/{task}/cancel
 /app/{platform}/{package}
 /app/{platform}/{package}/assessment
 /app/{platform}/{package}/assessment/{task}
@@ -14,6 +15,7 @@
 /app/{platform}/{package}/build
 /app/{platform}/{package}/config
 /app/{platform}/{package}/runner
+/assessment/{ref}/cyclonedx
 /assessment/{ref}/report.html
 /assessment/{ref}/report.json
 /assessment/{ref}/report.pdf
