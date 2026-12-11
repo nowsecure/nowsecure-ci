@@ -38,4 +38,8 @@ generate:
 	{ printf '//go:build !test\n\n'; cat .tmp/client.oapi.go; } > $(GENERATED_CLIENT)
 	rm -f .tmp/openapi.json .tmp/client.oapi.go
 
-.PHONY: default ci build test lint dependencies-analyze generate
+# Regenerate the CLI reference in docs/cli from the command definitions.
+docs:
+	go run ./internal/docgen -out ./docs/cli -format markdown
+
+.PHONY: default ci build test lint dependencies-analyze generate docs
