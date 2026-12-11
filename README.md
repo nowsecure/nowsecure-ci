@@ -1,8 +1,9 @@
 # nowsecure-ci
 
-A command-line tool for integrating NowSecure security assessments into your CI/CD pipeline. This tool enables automated mobile application security testing for both Android and iOS applications.
+A command-line tool for running NowSecure security assessments from a CI/CD pipeline and your workstation
+to enable automated mobile application security testing for both Android and iOS applications.
 
-> [!NOTE]  
+> [!NOTE]
 > If you're looking for ready-made CI/CD integrations, look at one of the following:
 >
 > - [Azure](https://github.com/nowsecure/nowsecure-azure-ci-extension/)
@@ -11,9 +12,26 @@ A command-line tool for integrating NowSecure security assessments into your CI/
 > - [CircleCI](https://github.com/nowsecure/nowsecure-circle-ci-orb)
 > - [Jenkins Plugin](https://github.com/jenkinsci/nowsecure-ci-assessments-plugin)
 
+## Command reference
+
+Every command and flag is documented in [docs/cli](docs/cli/ns.md). The same text is available from `ns <command> --help`.
+
+| Command | Description |
+| --- | --- |
+| [`ns run file`](docs/cli/ns_run_file.md) | Upload an app binary and run an assessment |
+| [`ns run package`](docs/cli/ns_run_package.md) | Run an assessment for an existing app by package name |
+| [`ns run id`](docs/cli/ns_run_id.md) | Run an assessment for an existing app by app ID |
+| [`ns assessment get`](docs/cli/ns_assessment_get.md) | Show an assessment, optionally waiting for it and gating on the results |
+| [`ns assessment cancel`](docs/cli/ns_assessment_cancel.md) | Cancel an assessment |
+| [`ns assessment sarif`](docs/cli/ns_assessment_sarif.md) | Write an assessment's findings as SARIF |
+| [`ns assessment sbom`](docs/cli/ns_assessment_sbom.md) | Download an assessment's SBOM (CycloneDX) |
+| [`ns assessment github-snapshot`](docs/cli/ns_assessment_github-snapshot.md) | Write an assessment's SBOM as a GitHub dependency snapshot |
+| [`ns whoami`](docs/cli/ns_whoami.md) | Show the user and organization an API token belongs to |
+| [`ns completion`](docs/cli/ns_completion.md) | Generate shell completion scripts |
+
 ## Installation
 
-### From Source
+### From source
 
 ```bash
 git clone https://github.com/nowsecure/nowsecure-ci.git
@@ -21,188 +39,95 @@ cd nowsecure-ci
 go build -o ns
 ```
 
-### Using Go Install
+### Using go install
 
 ```bash
 go install github.com/nowsecure/nowsecure-ci@latest
 ```
 
+For shell completion, see [`ns completion`](docs/cli/ns_completion.md).
+
 ## Prerequisites
 
-Before using this tool, you need:
+Before using this tool you need:
 
-1. A token from your NowSecure platform instance. More information on this can be found in the [NowSecure Support Portal](https://support.nowsecure.com/hc/en-us/articles/7499657262093-Creating-a-NowSecure-Platform-API-Bearer-Token).
-2. A valid group UUID from the NowSecure Platform. More information on this can be found in the
-  [NowSecure Support Portal](https://support.nowsecure.com/hc/en-us/articles/38057956447757-Retrieve-Reference-and-ID-Numbers-for-API-Use-Task-ID-Group-App-and-Assessment-Ref).
+1. An API token from your NowSecure Platform instance. See [Creating a NowSecure Platform API Bearer Token](https://support.nowsecure.com/hc/en-us/articles/7499657262093-Creating-a-NowSecure-Platform-API-Bearer-Token).
+2. A group UUID from the NowSecure Platform. See [Retrieve Reference and ID Numbers for API Use](https://support.nowsecure.com/hc/en-us/articles/38057956447757-Retrieve-Reference-and-ID-Numbers-for-API-Use-Task-ID-Group-App-and-Assessment-Ref).
+
+Once this is provided, you can run `ns whoami` to check which user and organization a token belongs to.
 
 ## Configuration
 
-The tool can be configured using command-line flags, environment variables, or a configuration file.
+Every flag can also be set with an environment variable or in a config file. The names follow one rule:
 
-### Environment Variables
+| Flag | Environment variable | Config file key |
+| --- | --- | --- |
+| `--group-ref` | `NS_GROUP_REF` | `group_ref` |
+| `--poll-for-minutes` | `NS_POLL_FOR_MINUTES` | `poll_for_minutes` |
 
-All flags can be set via environment variables with the `NS_` prefix:
+Flags take precedence over environment variables, which take precedence over the config file.
 
-```bash
-export NS_TOKEN="your-api-token"
-export NS_GROUP_REF="your-group-uuid"
-```
-
-### Configuration File
-
-Create a `.ns-ci.yaml` file in your project root or home directory:
+The config file is `.ns-ci.yaml`, read from your home directory or the working directory, or from a path passed with `--config`:
 
 ```yaml
 token: your-api-token
 group_ref: your-group-uuid
 ```
 
-For security reasons, `api_host` and `ui_host` are not accepted from a
-`.ns-ci.yaml` found in the working directory. Set them with a flag, an environment variable, `$HOME/.ns-ci.yaml`, or a file passed explicitly
-with `--config`.
+For security, `api_host` and `ui_host` are not accepted from a `.ns-ci.yaml` found in the working directory,
+since that is often a checked-out repository. Set them with a flag, an environment variable, `$HOME/.ns-ci.yaml`,
+or `--config`. Both hosts must use `https` and be a `nowsecure.com` or `nowsecure.io` domain
+(`http` is allowed only for `localhost`).
 
-### Command-Line Flags
+Settings with the same name are shared between commands. For example, `NS_MINIMUM_SCORE` applies to both `ns run` and `ns assessment get`.
 
-Flags can be provided explicitly as part of the CLI command itself
+## Output and exit codes
 
-``` bash
-ns run file ./path/to/app.apk \
-  --group-ref YOUR_GROUP_UUID 
-```
+- stdout contains only the command's output (JSON, SARIF or an SBOM), so it can be redirected or piped. Use `-o` to write it to a file instead.
+- Log messages go to stderr.
+- The exit code is `0` on success and `1` on an error or a failed gate (`--minimum-score`, `--fail-on-severity`).
 
-## Usage
+## Common workflows
 
-The tool provides three methods to run security assessments:
-
-- `ns run file`
-- `ns run package`
-- `ns run id`
-
-### Available Parameters
-
-#### Required Parameters
-
-- `--group-ref` - A valid group reference from NowSecure Platform
-- `--token` - Authentication token for the NowSecure Platform API
-
-#### API Configuration
-
-- `--api-host` - REST API base URL (default: `https://api.nowsecure.com`)
-  - Use this to point to a different NowSecure endpoint if you are accessing a single tenant instance
-  
-- `--ui-host` - UI base URL (default: `https://app.nowsecure.com`)
-  - Use this to point to a different NowSecure instance is you are accessing a single tenant instance
-
-Both hosts must use `https` and be a `nowsecure.com` or `nowsecure.io`
-domain/sub-domain (`http` connections are only allowable for `localhost`).
-
-#### Analysis Type
-
-- `--analysis-type` - Type of assessment to run (default: `full`)
-  - `full` - Complete security assessment including dynamic and static analysis
-  - `static` - Static analysis only (requires `--android` or `--ios` platform flag)
-  - `sbom` - Software Bill of Materials generation
-
-#### Platform Selection (for `run package` and `run static`)
-
-- `--android` - Specify that the application platform is Android
-- `--ios` - Specify that the application platform is iOS
-
-**Note:** These flags are mutually exclusive. You must provide exactly one when using `run package` or when running static analysis.
-
-#### Polling and Results
-
-- `--poll-for-minutes` - Maximum duration in minutes to poll for assessment results (default: `60`)
-  - Set to `0` to trigger the assessment without waiting for results
-  - Required to be greater than `0` when using `--save-findings`
-
-- `--minimum-score` - Minimum acceptable security score threshold (default: `0`)
-  - If the assessment score falls below this value, the command exits with code 1
-  - Score range is 0-100
-
-#### Artifacts and Findings
-
-- `--save-findings` - Fetch and save all findings from the assessment (default: `false`)
-  - Findings are written to `findings.json` in the artifacts directory
-  - Requires `--poll-for-minutes` to be greater than 0
-
-- `--artifacts-dir` - Directory path where artifacts should be saved (default: current working directory)
-  - Used in conjunction with `--save-findings`
-
-### Usage Examples
-
-#### Run Assessment by Uploading a Binary File
-
-Upload and analyze a mobile application binary (APK or IPA file):
+### Run an assessment and gate on the result
 
 ```bash
-ns run file ./path/to/app.apk \
-  --group-ref YOUR_GROUP_UUID \
-  --analysis-type full \
-  --poll-for-minutes 60 \
-  --minimum-score 70 \
-  --save-findings \
-  --artifacts-dir ./artifacts
+ns run file ./app.apk --group-ref YOUR_GROUP_UUID --minimum-score 70 --fail-on-severity high
 ```
 
-#### Run Assessment by Package Name
+### Start an assessment in one job and check it in another
 
-Trigger an assessment for an existing application using its package name and platform:
+Waiting for an assessment in the build job uses up pipeline minutes. Instead, start it without waiting and check the results in a later job:
 
 ```bash
-ns run package com.example.myapp \
-  --android \
-  --group-ref YOUR_GROUP_UUID \
-  --analysis-type full \
-  --poll-for-minutes 60 \
-  --minimum-score 75
+# Build job
+ns run file ./app.apk --group-ref YOUR_GROUP_UUID --poll-for-minutes 0 -o run.json
+
+# Later job, with run.json passed along as an artifact
+ns assessment get --from run.json --poll-for-minutes 60 --minimum-score 70
 ```
 
-**Note:** When using `run package`, you must specify either `--android` or `--ios` to indicate the platform.
+### GitHub code scanning and dependency graph
 
-#### Run Assessment by Application ID
+Write SARIF for code scanning and a dependency snapshot for the dependency graph, then upload both:
 
-Run an assessment using a pre-existing application's UUID:
-
-```bash
-ns run id aaaaaaaa-1111-bbbb-2222-cccccccccccc \
-  --group-ref YOUR_GROUP_UUID \
-  --analysis-type full \
-  --poll-for-minutes 60 \
-  --minimum-score 80 \
-  --save-findings
+```yaml
+- run: |
+    ns run file ./app.apk --group-ref "$NS_GROUP_REF" \
+      --sarif-file results.sarif \
+      --github-snapshot-file snapshot.json
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: results.sarif
+- run: gh api "repos/$GITHUB_REPOSITORY/dependency-graph/snapshots" --input snapshot.json
+  env:
+    GH_TOKEN: ${{ github.token }}
 ```
 
-#### Static Analysis for iOS
+The snapshot takes its commit, ref and job ID from GitHub Actions. The dependency graph only updates for snapshots
+of the default branch. See [`ns assessment github-snapshot`](docs/cli/ns_assessment_github-snapshot.md) for pull
+request workflows.
 
-```bash
-ns run package com.example.myapp \
-  --ios \
-  --analysis-type static \
-  --group-ref YOUR_GROUP_UUID
-```
+## Contributing
 
-#### Static Analysis for Android
-
-```bash
-ns run package com.example.myapp \
-  --android \
-  --analysis-type static \
-  --group-ref YOUR_GROUP_UUID
-```
-
-#### SBOM Generation
-
-```bash
-ns run file ./path/to/app.apk \
-  --analysis-type sbom \
-  --group-ref YOUR_GROUP_UUID
-```
-
-#### Trigger Without Waiting for Results
-
-```bash
-ns run file ./path/to/app.ipa \
-  --group-ref YOUR_GROUP_UUID \
-  --poll-for-minutes 0
-```
+`docs/cli` is generated from the command definitions. After changing a command or flag, run `make docs` and commit the result.
