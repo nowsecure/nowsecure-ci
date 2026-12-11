@@ -74,8 +74,8 @@ token: your-api-token
 group_ref: your-group-uuid
 ```
 
-For security, `api_host` and `ui_host` are not accepted from a `.ns-ci.yaml` found in the working directory,
-since that is often a checked-out repository. Set them with a flag, an environment variable, `$HOME/.ns-ci.yaml`,
+For security reasons, `api_host` and `ui_host` are not accepted from a `.ns-ci.yaml` found in the working directory. Set them
+with a flag, an environment variable, `$HOME/.ns-ci.yaml`,
 or `--config`. Both hosts must use `https` and be a `nowsecure.com` or `nowsecure.io` domain
 (`http` is allowed only for `localhost`).
 
