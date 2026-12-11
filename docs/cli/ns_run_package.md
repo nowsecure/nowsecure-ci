@@ -37,6 +37,12 @@ ns run package [package-name] \
   --poll-for-minutes 60 \
   --group-ref YOUR_GROUP_UUID
 
+# Run a static assessment of an iOS app
+ns run package [package-name] \
+  --ios \
+  --analysis-type static \
+  --group-ref YOUR_GROUP_UUID
+
 ```
 
 ### Options

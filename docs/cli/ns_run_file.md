@@ -33,6 +33,23 @@ ns run file ./path/to/binary \
   --poll-for-minutes 60 \
   --group-ref YOUR_GROUP_UUID
 
+# Fail on high or critical findings and save the findings, report and SARIF
+ns run file ./path/to/binary \
+  --group-ref YOUR_GROUP_UUID \
+  --fail-on-severity high \
+  --save-findings \
+  --save-report \
+  --sarif-file ./artifacts/results.sarif \
+  --artifacts-dir ./artifacts
+
+# Generate an SBOM and a GitHub dependency snapshot
+ns run file ./path/to/binary \
+  --group-ref YOUR_GROUP_UUID \
+  --analysis-type sbom \
+  --save-sbom \
+  --github-snapshot-file ./artifacts/snapshot.json \
+  --artifacts-dir ./artifacts
+
 ```
 
 ### Options
