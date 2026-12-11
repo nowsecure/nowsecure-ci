@@ -22,6 +22,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
 	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
+	"github.com/nowsecure/nowsecure-ci/internal/snapshot"
 )
 
 const (
@@ -223,12 +224,12 @@ func TestCancel(t *testing.T) {
 }
 
 func TestSBOM(t *testing.T) {
-	base, _ := testConfig(t, map[string]string{"GET " + sbomPath: filepath.Join("testdata", "sbom.json")})
+	base, _ := testConfig(t, map[string]string{"GET " + sbomPath: api("sbom.json")})
 	require.NoError(t, SBOM(testContext(), target{Ref: testTarget.Ref}, base))
 
 	got, err := os.ReadFile(base.Output)
 	require.NoError(t, err)
-	want, err := os.ReadFile(filepath.Join("testdata", "sbom.json"))
+	want, err := os.ReadFile(api("sbom.json"))
 	require.NoError(t, err)
 	require.Equal(t, strings.TrimSpace(string(want)), strings.TrimSpace(string(got)), "SBOM should be written as received")
 }
@@ -255,5 +256,41 @@ func TestSarif(t *testing.T) {
 		base, doer := testConfig(t, map[string]string{"GET " + statusPath: api("assessment_pending.json")})
 		require.EqualError(t, Sarif(testContext(), testTarget, severity.Info, base), "assessment is not complete (status processing)")
 		require.Zero(t, doer.count("GET "+findings))
+	})
+}
+
+func TestGitHubSnapshot(t *testing.T) {
+	results.ToolVersion = func() string { return "test" }
+	t.Cleanup(func() { results.ToolVersion = version.Version })
+	gitHub := snapshot.GitHub{SHA: "abc123", Ref: "refs/heads/main", JobID: "42"}
+
+	t.Run("matches ns run", func(t *testing.T) {
+		base, _ := testConfig(t, map[string]string{"GET " + sbomPath: api("sbom.json")})
+		require.NoError(t, GitHubSnapshot(testContext(), testTarget, gitHub, base))
+
+		got, err := os.ReadFile(base.Output)
+		require.NoError(t, err)
+		want, err := os.ReadFile(filepath.Join("..", "run", "testdata", "golden", "id_poll_sbom_snapshot", "snapshot.json"))
+		require.NoError(t, err)
+		require.Equal(t, string(want), string(got))
+	})
+
+	t.Run("default correlator needs a platform and package", func(t *testing.T) {
+		base, doer := testConfig(t, nil)
+		err := GitHubSnapshot(testContext(), target{Ref: testTarget.Ref, Package: "com.example.app"}, gitHub, base)
+		require.ErrorContains(t, err, "--platform must be android or ios")
+		err = GitHubSnapshot(testContext(), target{Ref: testTarget.Ref, Platform: "ios"}, gitHub, base)
+		require.ErrorContains(t, err, "--package is required")
+		require.Empty(t, doer.requests)
+	})
+
+	t.Run("explicit correlator needs neither", func(t *testing.T) {
+		base, _ := testConfig(t, map[string]string{"GET " + sbomPath: api("sbom.json")})
+		g := gitHub
+		g.Correlator = "mine"
+		require.NoError(t, GitHubSnapshot(testContext(), target{Ref: testTarget.Ref}, g, base))
+		got, err := os.ReadFile(base.Output)
+		require.NoError(t, err)
+		require.Contains(t, string(got), `"correlator":"mine"`)
 	})
 }

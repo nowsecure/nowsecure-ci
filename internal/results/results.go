@@ -20,6 +20,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
 	"github.com/nowsecure/nowsecure-ci/internal/sarif"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
+	"github.com/nowsecure/nowsecure-ci/internal/snapshot"
 )
 
 // AfterPollTimeout bounds the API calls made once polling has finished. They run on a fresh
@@ -39,7 +40,10 @@ type Options struct {
 	SaveReport           bool
 	SarifMinSeverity     severity.Level
 	// FailOnSeverity is nil unless the severity gate is enabled.
-	FailOnSeverity *severity.Level
+	FailOnSeverity     *severity.Level
+	SaveSBOM           bool
+	GitHubSnapshotPath string
+	GitHub             snapshot.GitHub
 }
 
 // Findings fetches an assessment's findings on first use and returns the same result after
@@ -163,7 +167,8 @@ func WriteFindings(ctx context.Context, findings *Findings, artifactPath string)
 // Process writes the opt-in artifacts (report, SARIF) and runs the severity gate.
 // Every step is attempted, and their errors are returned together.
 func Process(ctx context.Context, client platformapi.ClientWithResponsesInterface, opts Options, taskResponse *platformapi.GetAppPlatformPackageAssessmentTaskResponse, findings *Findings) error {
-	if !opts.SaveReport && opts.SarifPath == "" && opts.FailOnSeverity == nil {
+	wantsSBOM := opts.SaveSBOM || opts.GitHubSnapshotPath != ""
+	if !opts.SaveReport && !wantsSBOM && opts.SarifPath == "" && opts.FailOnSeverity == nil {
 		return nil
 	}
 
@@ -174,6 +179,10 @@ func Process(ctx context.Context, client platformapi.ClientWithResponsesInterfac
 	var errs []error
 	if opts.SaveReport {
 		errs = append(errs, writeReport(ctx, client, assessment.Ref, opts.ArtifactsDir))
+	}
+
+	if wantsSBOM {
+		errs = append(errs, writeSBOMArtifacts(ctx, client, assessment.Ref, assessment.Platform, assessment.Package, opts))
 	}
 
 	if opts.SarifPath == "" && opts.FailOnSeverity == nil {
@@ -198,6 +207,67 @@ func Process(ctx context.Context, client platformapi.ClientWithResponsesInterfac
 	}
 
 	return errors.Join(errs...)
+}
+
+func writeSBOMArtifacts(ctx context.Context, client platformapi.ClientWithResponsesInterface, ref types.UUID, platform, packageName string, opts Options) error {
+	sbom, err := platformapi.DownloadSBOM(ctx, client, ref)
+	if err != nil {
+		return fmt.Errorf("failed to download SBOM: %w", err)
+	}
+
+	var errs []error
+	if opts.SaveSBOM {
+		path := filepath.Join(opts.ArtifactsDir, "sbom.cdx.json")
+		if err := os.WriteFile(path, append(sbom, '\n'), 0o644); err != nil { //nolint:gosec // SBOMs are meant to be shared as CI artifacts
+			errs = append(errs, fmt.Errorf("failed to write SBOM: %w", err))
+		} else {
+			zerolog.Ctx(ctx).Info().Str("ArtifactPath", path).Msg("Wrote SBOM")
+		}
+	}
+
+	if opts.GitHubSnapshotPath != "" {
+		errs = append(errs, WriteGitHubSnapshot(ctx, sbom, platform, packageName, opts.GitHubSnapshotPath, opts.GitHub))
+	}
+
+	return errors.Join(errs...)
+}
+
+// WriteGitHubSnapshot converts a CycloneDX SBOM to a GitHub dependency snapshot and writes it to
+// path. An empty path writes to stdout.
+func WriteGitHubSnapshot(ctx context.Context, sbom []byte, platform, packageName, path string, gh snapshot.GitHub) error {
+	snap, skipped, err := snapshot.Convert(sbom, snapshot.Params{
+		GitHub:      gh,
+		Platform:    platform,
+		PackageName: packageName,
+		ToolVersion: ToolVersion(),
+		Now:         time.Now,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to write GitHub snapshot: %w", err)
+	}
+	if skipped > 0 {
+		zerolog.Ctx(ctx).Warn().Int("Skipped", skipped).Msg("Skipped SBOM components without a package URL")
+	}
+
+	if path != "" {
+		if err := os.MkdirAll(filepath.Dir(path), os.ModePerm); err != nil {
+			return fmt.Errorf("failed to write GitHub snapshot: %w", err)
+		}
+	}
+
+	w, err := output.New(path, output.JSON)
+	if err != nil {
+		return fmt.Errorf("failed to write GitHub snapshot: %w", err)
+	}
+	defer w.Close()
+	if err := w.Write(snap); err != nil {
+		return fmt.Errorf("failed to write GitHub snapshot: %w", err)
+	}
+
+	if path != "" {
+		zerolog.Ctx(ctx).Info().Str("ArtifactPath", path).Int("Manifests", len(snap.Manifests)).Msg("Wrote GitHub snapshot")
+	}
+	return nil
 }
 
 func writeReport(ctx context.Context, client platformapi.ClientWithResponsesInterface, ref types.UUID, dir string) error {

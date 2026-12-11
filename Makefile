@@ -41,4 +41,8 @@ generate:
 	$(OAPI_CODEGEN) -config internal/platformapi/oapi-codegen.yaml -o .tmp/client.oapi.go .tmp/openapi.3.0.json
 	{ printf '//go:build !test\n\n'; cat .tmp/client.oapi.go; } > $(GENERATED_CLIENT)
 
-.PHONY: default ci build test lint dependencies-analyze spec generate
+# Regenerate the CLI reference in docs/cli from the command definitions.
+docs:
+	go run ./internal/docgen -out ./docs/cli -format markdown
+
+.PHONY: default ci build test lint dependencies-analyze spec generate docs

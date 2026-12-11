@@ -34,6 +34,7 @@ later job checks its results.`,
 		cancelCommand(config),
 		sbomCommand(config),
 		sarifCommand(v, config),
+		gitHubSnapshotCommand(v, config),
 	)
 
 	return assessmentCmd

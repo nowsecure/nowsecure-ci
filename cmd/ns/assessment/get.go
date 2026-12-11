@@ -47,15 +47,17 @@ ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			// Bound here rather than when the command is built: `ns run` binds the same keys to
 			// its own flags, and viper keeps only the last binding.
-			return bindFlags(v, cmd, map[string]string{
-				"poll_for_minutes":   "poll-for-minutes",
-				"minimum_score":      "minimum-score",
-				"artifacts_dir":      "artifacts-dir",
-				"save_findings":      "save-findings",
-				"save_report":        "save-report",
-				"sarif_file":         "sarif-file",
-				"sarif_min_severity": "sarif-min-severity",
-				"fail_on_severity":   "fail-on-severity",
+			return bindFlags(v, cmd, internal.GitHubSnapshotFlags, map[string]string{
+				"save_sbom":            "save-sbom",
+				"github_snapshot_file": "github-snapshot-file",
+				"poll_for_minutes":     "poll-for-minutes",
+				"minimum_score":        "minimum-score",
+				"artifacts_dir":        "artifacts-dir",
+				"save_findings":        "save-findings",
+				"save_report":          "save-report",
+				"sarif_file":           "sarif-file",
+				"sarif_min_severity":   "sarif-min-severity",
+				"fail_on_severity":     "fail-on-severity",
 			})
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -81,6 +83,9 @@ ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package
 	getCmd.Flags().String("sarif-file", "", "write affected findings as SARIF 2.1.0 to this path (e.g. for GitHub code scanning)")
 	getCmd.Flags().String("sarif-min-severity", "", fmt.Sprintf("only include findings at or above this severity in the --sarif-file output; one of: %s", strings.Join(severity.Names(), ", ")))
 	getCmd.Flags().String("fail-on-severity", "", "exit code 1 if any affected finding is at or above this severity")
+	getCmd.Flags().Bool("save-sbom", false, fmt.Sprintf("download the assessment's CycloneDX SBOM and write to %s", filepath.Join("<artifacts-dir>", "sbom.cdx.json")))
+	getCmd.Flags().String("github-snapshot-file", "", "write the SBOM as a GitHub dependency snapshot to this path, for the dependency submission API")
+	internal.AddGitHubSnapshotFlags(getCmd.Flags())
 
 	return getCmd
 }
@@ -133,13 +138,16 @@ func Get(ctx context.Context, t target, config *internal.AssessmentConfig) error
 // wantsResults reports whether any gate or artifact was asked for, all of which need a
 // complete assessment.
 func wantsResults(o results.Options) bool {
-	return o.MinimumScore > 0 || o.FindingsArtifactPath != "" || o.SaveReport || o.SarifPath != "" || o.FailOnSeverity != nil
+	return o.MinimumScore > 0 || o.FindingsArtifactPath != "" || o.SaveReport || o.SarifPath != "" || o.FailOnSeverity != nil ||
+		o.SaveSBOM || o.GitHubSnapshotPath != ""
 }
 
-func bindFlags(v *viper.Viper, cmd *cobra.Command, keys map[string]string) error {
+func bindFlags(v *viper.Viper, cmd *cobra.Command, keySets ...map[string]string) error {
 	var errs []error
-	for key, flag := range keys {
-		errs = append(errs, v.BindPFlag(key, cmd.Flags().Lookup(flag)))
+	for _, keys := range keySets {
+		for key, flag := range keys {
+			errs = append(errs, v.BindPFlag(key, cmd.Flags().Lookup(flag)))
+		}
 	}
 	return errors.Join(errs...)
 }

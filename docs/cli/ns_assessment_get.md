@@ -38,19 +38,25 @@ ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package
 ### Options
 
 ```
-      --artifacts-dir string        directory in which to put artifacts (default ".")
-      --fail-on-severity string     exit code 1 if any affected finding is at or above this severity
-      --from string                 read the assessment's ref, task, platform and package from the JSON written by 'ns run'
-  -h, --help                        help for get
-      --minimum-score int           score threshold below which we exit code 1
-      --package string              the app's package name (overrides --from)
-      --platform string             the app's platform, android or ios (overrides --from)
-      --poll-for-minutes int        wait up to this long for the assessment to finish; 0 reads its current state
-      --sarif-file string           write affected findings as SARIF 2.1.0 to this path (e.g. for GitHub code scanning)
-      --sarif-min-severity string   only include findings at or above this severity in the --sarif-file output; one of: info, low, medium, high, critical
-      --save-findings               write affected findings to <artifacts-dir>/findings.json
-      --save-report                 download the assessment report PDF and write to <artifacts-dir>/report.pdf
-      --task int                    the assessment's task ID (overrides --from)
+      --artifacts-dir string          directory in which to put artifacts (default ".")
+      --fail-on-severity string       exit code 1 if any affected finding is at or above this severity
+      --from string                   read the assessment's ref, task, platform and package from the JSON written by 'ns run'
+      --github-correlator string      groups GitHub snapshots over time; GitHub keeps the latest per correlator (default nowsecure_<platform>_<package>)
+      --github-job-id string          job ID for the GitHub snapshot (default $GITHUB_RUN_ID)
+      --github-ref string             git ref for the GitHub snapshot, e.g. refs/heads/main (default $GITHUB_REF)
+      --github-sha string             commit SHA for the GitHub snapshot (default $GITHUB_SHA)
+      --github-snapshot-file string   write the SBOM as a GitHub dependency snapshot to this path, for the dependency submission API
+  -h, --help                          help for get
+      --minimum-score int             score threshold below which we exit code 1
+      --package string                the app's package name (overrides --from)
+      --platform string               the app's platform, android or ios (overrides --from)
+      --poll-for-minutes int          wait up to this long for the assessment to finish; 0 reads its current state
+      --sarif-file string             write affected findings as SARIF 2.1.0 to this path (e.g. for GitHub code scanning)
+      --sarif-min-severity string     only include findings at or above this severity in the --sarif-file output; one of: info, low, medium, high, critical
+      --save-findings                 write affected findings to <artifacts-dir>/findings.json
+      --save-report                   download the assessment report PDF and write to <artifacts-dir>/report.pdf
+      --save-sbom                     download the assessment's CycloneDX SBOM and write to <artifacts-dir>/sbom.cdx.json
+      --task int                      the assessment's task ID (overrides --from)
 ```
 
 ### Options inherited from parent commands
