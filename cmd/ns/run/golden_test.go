@@ -20,6 +20,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
 	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
+	"github.com/nowsecure/nowsecure-ci/internal/snapshot"
 )
 
 // Customers parse the JSON nowsecure-ci writes, so these tests pin stdout, findings.json and
@@ -96,6 +97,7 @@ func TestGolden(t *testing.T) {
 		findings    = "/assessment/987654321/findings"
 		cancel      = task + "/cancel"
 		reportPDF   = "/assessment/7f7e7d7c-7b7a-4978-b776-757473727170/report.pdf"
+		cyclonedx   = "/assessment/7f7e7d7c-7b7a-4978-b776-757473727170/cyclonedx"
 	)
 	high := severity.High
 	appID := uuid.MustParse("5d3c2b1a-0f9e-4d8c-b7a6-958473625140")
@@ -116,7 +118,10 @@ func TestGolden(t *testing.T) {
 		failOnSeverity  *severity.Level
 		saveReport      bool
 		cancelOnTimeout bool
-		run             func(ctx context.Context, config *internal.RunConfig) error
+		// Phase 3 options.
+		saveSBOM       bool
+		gitHubSnapshot bool
+		run            func(ctx context.Context, config *internal.RunConfig) error
 	}{
 		{
 			name:   "file_no_poll",
@@ -235,6 +240,19 @@ func TestGolden(t *testing.T) {
 			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByPackage(ctx, packageName, c) },
 		},
 		{
+			name: "id_poll_sbom_snapshot",
+			routes: []fixtureRoute{
+				{http.MethodGet, "/app", "applist.json"},
+				{http.MethodPost, assessment, "build.json"},
+				{http.MethodGet, task, "assessment_completed.json"},
+				{http.MethodGet, cyclonedx, "sbom.json"},
+			},
+			poll:           true,
+			saveSBOM:       true,
+			gitHubSnapshot: true,
+			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByID(ctx, appID, c) },
+		},
+		{
 			name: "package_poll_timeout_cancel",
 			routes: []fixtureRoute{
 				{http.MethodPost, assessment, "build.json"},
@@ -267,6 +285,11 @@ func TestGolden(t *testing.T) {
 			config.SaveReport = tc.saveReport
 			config.ArtifactsDir = dir
 			config.CancelOnTimeout = tc.cancelOnTimeout
+			config.SaveSBOM = tc.saveSBOM
+			if tc.gitHubSnapshot {
+				config.GitHubSnapshotPath = filepath.Join(dir, "out", "snapshot.json")
+				config.GitHub = snapshot.GitHub{SHA: "abc123", Ref: "refs/heads/main", JobID: "42"}
+			}
 
 			ctx := zerolog.New(io.Discard).WithContext(context.Background())
 			runErr := tc.run(ctx, config)
@@ -299,6 +322,20 @@ func TestGolden(t *testing.T) {
 				want, err := os.ReadFile(filepath.Join("testdata", "api", "report.pdf"))
 				require.NoError(t, err)
 				require.Equal(t, want, got, "report.pdf should be saved byte for byte")
+			}
+
+			if tc.saveSBOM {
+				got, err := os.ReadFile(filepath.Join(dir, "sbom.cdx.json"))
+				require.NoError(t, err)
+				want, err := os.ReadFile(filepath.Join("testdata", "api", "sbom.json"))
+				require.NoError(t, err)
+				require.Equal(t, string(want), string(got), "sbom.cdx.json should be saved as received")
+			}
+
+			if tc.gitHubSnapshot {
+				got, err := os.ReadFile(config.GitHubSnapshotPath)
+				require.NoError(t, err)
+				assertGolden(t, tc.name, "snapshot.json", got)
 			}
 
 			findingsRequests := 0

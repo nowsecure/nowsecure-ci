@@ -37,6 +37,7 @@ later job checks its results.
 * [ns](ns.md)	 - NowSecure command line tool to interact with NowSecure Platform
 * [ns assessment cancel](ns_assessment_cancel.md)	 - Cancel an assessment
 * [ns assessment get](ns_assessment_get.md)	 - Show an assessment, optionally waiting for it to finish and gating on the results
+* [ns assessment github-snapshot](ns_assessment_github-snapshot.md)	 - Write an assessment's SBOM as a GitHub dependency snapshot
 * [ns assessment sarif](ns_assessment_sarif.md)	 - Write an assessment's affected findings as SARIF 2.1.0
 * [ns assessment sbom](ns_assessment_sbom.md)	 - Download an assessment's SBOM as CycloneDX JSON
 
