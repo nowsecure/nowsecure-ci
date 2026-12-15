@@ -221,6 +221,17 @@ func TestGolden(t *testing.T) {
 			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByID(ctx, appID, c) },
 		},
 		{
+			name: "package_poll_null_findings",
+			routes: []fixtureRoute{
+				{http.MethodPost, assessment, "build.json"},
+				{http.MethodGet, task, "assessment_completed.json"},
+				{http.MethodGet, findings, "findings_null.json"},
+			},
+			poll:           true,
+			failOnSeverity: &high,
+			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByPackage(ctx, packageName, c) },
+		},
+		{
 			name: "package_poll_timeout_cancel",
 			routes: []fixtureRoute{
 				{http.MethodPost, assessment, "build.json"},

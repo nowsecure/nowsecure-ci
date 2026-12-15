@@ -215,10 +215,14 @@ func processResults(ctx context.Context, client platformapi.ClientWithResponsesI
 	if err != nil {
 		return errors.Join(append(errs, fmt.Errorf("failed to fetch findings: %w", err))...)
 	}
-	var items []platformapi.GetAssessmentTaskFindings_2XX_Item
-	if findings != nil {
-		items = *findings
+	// A 2XX with no findings body (empty, null or not JSON) is an error, not "no findings":
+	// treating it as empty would pass the severity gate and write an empty SARIF file, which
+	// closes every open code scanning alert. An assessment with no findings returns [], which
+	// decodes to a non-nil empty slice; null decodes to a pointer to a nil slice.
+	if findings == nil || *findings == nil {
+		return errors.Join(append(errs, errors.New("failed to fetch findings: response had no findings body"))...)
 	}
+	items := *findings
 
 	if config.SarifPath != "" {
 		errs = append(errs, writeSarif(ctx, items, assessment.Platform, assessment.Package, config))
