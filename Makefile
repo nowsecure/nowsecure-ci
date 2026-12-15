@@ -33,12 +33,10 @@ GENERATED_CLIENT := internal/platformapi/client.oapi.go
 spec:
 	curl -fsSL $(API_SPEC_URL) | jq . > api/openapi.json
 
-# Regenerate the platform API client from api/openapi.json, limited to api/paths.txt.
+# Regenerate the platform API client from api/openapi.json, adjusted by api/overlay.yaml.
 generate:
-	@which jq > /dev/null || (echo "jq not found. Run 'nix develop' or install it manually." && exit 1)
 	mkdir -p .tmp
-	jq --rawfile paths api/paths.txt -f api/downgrade.jq api/openapi.json > .tmp/openapi.3.0.json
-	$(OAPI_CODEGEN) -config internal/platformapi/oapi-codegen.yaml -o .tmp/client.oapi.go .tmp/openapi.3.0.json
+	$(OAPI_CODEGEN) -config internal/platformapi/oapi-codegen.yaml -o .tmp/client.oapi.go api/openapi.json
 	{ printf '//go:build !test\n\n'; cat .tmp/client.oapi.go; } > $(GENERATED_CLIENT)
 
 .PHONY: default ci build test lint dependencies-analyze spec generate

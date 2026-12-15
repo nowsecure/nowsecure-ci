@@ -20,7 +20,7 @@ import (
 func TestByPackage(t *testing.T) {
 	appID := uuid.New()
 	packageName := "com.example"
-	completedStatus := platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus("completed")
+	completedStatus := platformapi.GetAppPlatformPackageAssessmentTask2XXJSONResponseBodyTaskStatus("completed")
 
 	t.Run("Successful assessment without polling", func(t *testing.T) {
 		doer := &platformapi.TestRequestDoer{}

@@ -96,7 +96,7 @@ type UploadFileParams struct {
 	File         *os.File
 }
 
-func UploadFile(ctx context.Context, client ClientWithResponsesInterface, p UploadFileParams) (*PostBuild2XX1, error) {
+func UploadFile(ctx context.Context, client ClientWithResponsesInterface, p UploadFileParams) (*PostBuild2XXJSONResponseBody1, error) {
 	params := &PostBuildParams{
 		AnalysisType:            (*PostBuildParamsAnalysisType)(&p.AnalysisType),
 		Group:                   &p.Group,
@@ -123,8 +123,8 @@ func UploadFile(ctx context.Context, client ClientWithResponsesInterface, p Uplo
 		return nil, response.JSON5XX
 	}
 
-	// NOTE: if the assessment build param gets changed to 'false' then handle PostBuild2XX0 as well
-	buildResponse := PostBuild2XX1{}
+	// NOTE: if the assessment build param gets changed to 'false' then handle PostBuild2XXJSONResponseBody0 as well
+	buildResponse := PostBuild2XXJSONResponseBody1{}
 
 	err = json.Unmarshal(response.Body, &buildResponse)
 

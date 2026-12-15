@@ -1,0 +1,106 @@
+# Adjusts api/openapi.json (the public platform spec) for the generated client in
+# internal/platformapi. oapi-codegen applies it before generating.
+overlay: 1.0.0
+info:
+  title: nowsecure-ci platform client
+  version: 1.0.0
+actions:
+  # Only operations tagged nowsecure-ci are generated (include-tags in oapi-codegen.yaml).
+  # To add an endpoint, tag its operation here, then run `make generate`.
+  - target: "$.paths['/account/user'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/account/user/{ref}'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/assessment'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/assessment'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/assessment/{task}'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/assessment/{task}/_raw'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/assessment/{task}/cancel'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/assessment/{task}/report'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/assessment/{task}/results'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/binary'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/build'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/config'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/config'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/runner'].delete"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/{platform}/{package}/runner'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/assessment/{ref}/report.html'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/assessment/{ref}/report.json'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/assessment/{ref}/report.pdf'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/assessment/{task}/findings'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/assessment/{task}/summary'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/binary'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/binary/{digest}/analysis'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/build'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/build'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/build/{platform}/{package}'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/login/token'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/my/organization'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/resource/_change_app_group/{appRef}/from/{currentGroupRef}/to/{newGroupRef}'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/user/token'].get"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/user/token'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/user/token/refresh'].post"
+    update: {tags: [nowsecure-ci]}
+
+  # Task IDs are integers; an untyped "number" path parameter would generate float32.
+  - target: "$.paths.*.*.parameters[?@.in == 'path' && @.name == 'task']"
+    update:
+      schema: {type: integer, format: int64}
+
+  # Untyped "number" properties generate float32, which rounds task IDs above 2^24 (987654321 would
+  # print as 987654336). Task IDs must round-trip exactly, so every task property is float64.
+  - target: "$..properties.task"
+    update: {format: double}
+
+  # findings.json is written from this type, so its shape must match the original client exactly:
+  # - unknown fields are dropped on decode;
+  # - a pointer slice would start emitting `"rows": []` where the original omitted it;
+  # - the original spec spelled vulnerability_title as vulnerability_titl and had no is_observation,
+  #   so neither appears in findings.json today.
+  - target: "$.paths['/assessment/{task}/findings'].get.responses['2XX'].content['application/json'].schema.items"
+    update:
+      additionalProperties: false
+      x-go-type-name: GetAssessmentTaskFindings_2XX_Item
+  - target: "$.paths['/assessment/{task}/findings'].get.responses['2XX'].content['application/json'].schema.items.properties.context.properties.rows"
+    update: {x-go-type-skip-optional-pointer: true}
+  - target: "$.paths['/assessment/{task}/findings'].get.responses['2XX'].content['application/json'].schema.items.properties.vulnerability_title"
+    remove: true
+  - target: "$.paths['/assessment/{task}/findings'].get.responses['2XX'].content['application/json'].schema.items.properties.is_observation"
+    remove: true
+  - target: "$.paths['/assessment/{task}/findings'].get.responses['2XX'].content['application/json'].schema.items.properties"
+    update:
+      vulnerability_titl: {type: string}

@@ -126,8 +126,8 @@ func checkAssessment(ctx context.Context, client platformapi.ClientWithResponses
 		return nil, true, nil
 	}
 
-	completed := platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus("completed")
-	failed := platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus("failed")
+	completed := platformapi.GetAppPlatformPackageAssessmentTask2XXJSONResponseBodyTaskStatus("completed")
+	failed := platformapi.GetAppPlatformPackageAssessmentTask2XXJSONResponseBodyTaskStatus("failed")
 	// A 2XX indicates a finalized assessment but not necessarily the findings or score being calculated
 	if *resp.JSON2XX.TaskStatus == completed && resp.JSON2XX.AdjustedScore != nil {
 		zerolog.Ctx(ctx).Debug().Msg("Polling complete")

@@ -30,7 +30,7 @@
       packages = forEachSupportedSystem (
         { pkgs, system }:
         {
-          default = pkgs.buildGo124Module {
+          default = pkgs.buildGo126Module {
             inherit name vendorHash;
             src = ./.;
             doCheck = true;
@@ -78,7 +78,7 @@
             packages = [
               # Development dependencies
               pkgs.cobra-cli
-              pkgs.go_1_24
+              pkgs.go_1_26
               pkgs.gopls
               pkgs.jq
 
