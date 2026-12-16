@@ -80,7 +80,6 @@
               pkgs.cobra-cli
               pkgs.go_1_26
               pkgs.gopls
-              pkgs.jq
 
               # Linting helpers
               pkgs.actionlint

@@ -29,14 +29,13 @@ API_SPEC_URL   := https://api.nowsecure.com/docs/swagger/json
 OAPI_CODEGEN   := go tool oapi-codegen
 GENERATED_CLIENT := internal/platformapi/client.oapi.go
 
-# Refresh api/openapi.json from the public API docs. Review the diff before regenerating.
-spec:
-	curl -fsSL $(API_SPEC_URL) | jq . > api/openapi.json
-
-# Regenerate the platform API client from api/openapi.json, adjusted by api/overlay.yaml.
+# Regenerate the platform API client from the public API spec, adjusted by api/overlay.yaml.
+# The spec is fetched into .tmp/ and discarded; review the diff of the generated client.
 generate:
 	mkdir -p .tmp
-	$(OAPI_CODEGEN) -config internal/platformapi/oapi-codegen.yaml -o .tmp/client.oapi.go api/openapi.json
+	curl -fsSL $(API_SPEC_URL) -o .tmp/openapi.json
+	$(OAPI_CODEGEN) -config internal/platformapi/oapi-codegen.yaml -o .tmp/client.oapi.go .tmp/openapi.json
 	{ printf '//go:build !test\n\n'; cat .tmp/client.oapi.go; } > $(GENERATED_CLIENT)
+	rm -f .tmp/openapi.json .tmp/client.oapi.go
 
-.PHONY: default ci build test lint dependencies-analyze spec generate
+.PHONY: default ci build test lint dependencies-analyze generate
