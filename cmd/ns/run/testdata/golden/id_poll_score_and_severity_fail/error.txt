@@ -1,0 +1,2 @@
+the score 42.50 is less than the required minimum 50
+found 1 affected finding at or above high severity: affected_full

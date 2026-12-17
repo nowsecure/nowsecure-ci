@@ -52,7 +52,7 @@ func GetTestConfig(t *testing.T, doer *platformapi.TestRequestDoer) *internal.Ru
 }
 
 func useSuccessfulBuild(t *testing.T, doer *platformapi.TestRequestDoer, appId uuid.UUID, packageName, platform string) {
-	uploadResponse := &platformapi.PostBuild2XX1{
+	uploadResponse := &platformapi.PostBuild2XXJSONResponseBody1{
 		Application: &appId,
 		Package:     packageName,
 		Platform:    platform,
@@ -73,12 +73,12 @@ func useSuccessfulBuild(t *testing.T, doer *platformapi.TestRequestDoer, appId u
 }
 
 type GetAssessmentResponse struct {
-	Account          *types.UUID                                                         `json:"account"`
-	AdjustedIssues   *interface{}                                                        `json:"adjusted_issues"`
-	AdjustedScore    *float32                                                            `json:"adjusted_score"`
-	Application      *types.UUID                                                         `json:"application"`
-	AppstoreDownload *platformapi.GetAppPlatformPackageAssessmentTask2XXAppstoreDownload `json:"appstore_download"`
-	Binary           *string                                                             `json:"binary"`
+	Account          *types.UUID                                                                         `json:"account"`
+	AdjustedIssues   *interface{}                                                                        `json:"adjusted_issues"`
+	AdjustedScore    *float32                                                                            `json:"adjusted_score"`
+	Application      *types.UUID                                                                         `json:"application"`
+	AppstoreDownload *platformapi.GetAppPlatformPackageAssessmentTask2XXJSONResponseBodyAppstoreDownload `json:"appstore_download"`
+	Binary           *string                                                                             `json:"binary"`
 	//nolint:misspell // Platform API returns this typo, keeping this struct in-line with auto-gen client
 	Cancelled bool `json:"cancelled"`
 	Config    struct {
@@ -101,10 +101,10 @@ type GetAssessmentResponse struct {
 
 		Static interface{} `json:"static"`
 	} `json:"status"`
-	Task          float32                                                       `json:"task"`
-	TaskErrorCode *string                                                       `json:"task_error_code"`
-	TaskStatus    *platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus `json:"task_status"`
-	Updated       *time.Time                                                    `json:"updated"`
+	Task          float32                                                                       `json:"task"`
+	TaskErrorCode *string                                                                       `json:"task_error_code"`
+	TaskStatus    *platformapi.GetAppPlatformPackageAssessmentTask2XXJSONResponseBodyTaskStatus `json:"task_status"`
+	Updated       *time.Time                                                                    `json:"updated"`
 }
 
 func UseSuccessfulPolling(t *testing.T, doer *platformapi.TestRequestDoer, pollingResponse *GetAssessmentResponse) {

@@ -50,7 +50,10 @@ ns run package [package-name] \
 		ValidArgs: []string{"packageName"},
 		Args:      cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			config, _ := internal.NewRunConfig(v)
+			config, err := internal.NewRunConfig(v)
+			if err != nil {
+				return err
+			}
 			ctx := internal.LoggerWithLevel(config.LogLevel).
 				WithContext(cmd.Context())
 			packageName := args[0]
@@ -107,6 +110,7 @@ func ByPackage(ctx context.Context, packageName string, config *internal.RunConf
 	defer cancel()
 	taskResponse, err := pollForResults(ctx, client, ticker, config.Group, response.JSON2XX.Package, response.JSON2XX.Platform, float64(response.JSON2XX.Task))
 	if err != nil {
+		cancelAfterTimeout(ctx, client, config, err, response.JSON2XX.Platform, response.JSON2XX.Package, float64(response.JSON2XX.Task))
 		return err
 	}
 
@@ -118,14 +122,7 @@ func ByPackage(ctx context.Context, packageName string, config *internal.RunConf
 		}
 	}
 
-	if !isAboveMinimum(taskResponse, config.MinimumScore) {
-		log.Debug().Any("Task", taskResponse).Msg("Task")
-		if err := w.Write(taskResponse.JSON2XX); err != nil {
-			return err
-		}
-		return fmt.Errorf("the score %.2f is less than the required minimum %d", *taskResponse.JSON2XX.AdjustedScore, config.MinimumScore)
-	}
+	resultsErr := processResults(ctx, client, config, taskResponse)
 
-	log.Info().Msg("Succeeded")
-	return w.Write(taskResponse.JSON2XX)
+	return writeResult(ctx, w, config, taskResponse, resultsErr)
 }

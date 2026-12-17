@@ -1,0 +1,11 @@
+package: platformapi
+generate:
+  client: true
+  models: true
+output-options:
+  include-tags: [nowsecure-ci]
+  # Properties aliased in several casings (createdAt / created_at / CreatedAt) would collide as Go
+  # field names; this gives each a hashed suffix instead of failing.
+  resolve-type-name-collisions: true
+  overlay:
+    path: api/overlay.yaml

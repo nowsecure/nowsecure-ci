@@ -18,6 +18,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
 	"github.com/nowsecure/nowsecure-ci/internal/output"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
+	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
 
 type BaseConfig struct {
@@ -40,6 +41,12 @@ type RunConfig struct {
 	Platform             string
 	FindingsArtifactPath string
 	ArtifactsDir         string
+	SarifPath            string
+	SaveReport           bool
+	SarifMinSeverity     severity.Level
+	// FailOnSeverity is nil unless the severity gate is enabled.
+	FailOnSeverity  *severity.Level
+	CancelOnTimeout bool
 }
 
 func NewBaseConfig(v *viper.Viper) (*BaseConfig, error) {
@@ -171,6 +178,45 @@ func NewRunConfig(v *viper.Viper) (*RunConfig, error) {
 		return nil, fmt.Errorf("cannot set save-findings without setting a nonzero poll-for-minutes")
 	}
 
+	pollForMinutes := v.GetInt("poll_for_minutes")
+	sarifPath := v.GetString("sarif_file")
+	saveReport := v.GetBool("save_report")
+	failOnSeverityName := v.GetString("fail_on_severity")
+
+	if pollForMinutes <= 0 {
+		for _, f := range []struct {
+			flag string
+			set  bool
+		}{
+			{"sarif-file", sarifPath != ""},
+			{"save-report", saveReport},
+			{"fail-on-severity", failOnSeverityName != ""},
+		} {
+			if f.set {
+				return nil, fmt.Errorf("cannot set %s without setting a nonzero poll-for-minutes", f.flag)
+			}
+		}
+	}
+
+	sarifMinSeverity := severity.Info
+	if name := v.GetString("sarif_min_severity"); name != "" {
+		if sarifPath == "" {
+			return nil, errors.New("cannot set sarif-min-severity without setting sarif-file")
+		}
+		if sarifMinSeverity, err = severity.Parse(name); err != nil {
+			return nil, fmt.Errorf("invalid sarif-min-severity: %w", err)
+		}
+	}
+
+	var failOnSeverity *severity.Level
+	if failOnSeverityName != "" {
+		level, err := severity.Parse(failOnSeverityName)
+		if err != nil {
+			return nil, fmt.Errorf("invalid fail-on-severity: %w", err)
+		}
+		failOnSeverity = &level
+	}
+
 	platform := ""
 
 	if v.IsSet("platform_android") {
@@ -192,13 +238,25 @@ func NewRunConfig(v *viper.Viper) (*RunConfig, error) {
 		findingsArtifactPath = filepath.Join(artifactsDir, "findings.json")
 	}
 
+	if saveReport {
+		if err := os.MkdirAll(artifactsDir, os.ModePerm); err != nil {
+			return nil, err
+		}
+	}
+
 	return &RunConfig{
 		BaseConfig:           *baseConfig,
 		AnalysisType:         v.GetString("analysis_type"),
+		ArtifactsDir:         artifactsDir,
 		FindingsArtifactPath: findingsArtifactPath,
-		PollForMinutes:       v.GetInt("poll_for_minutes"),
+		PollForMinutes:       pollForMinutes,
 		PollingInterval:      time.Minute,
 		MinimumScore:         v.GetInt("minimum_score"),
 		Platform:             platform,
+		SarifPath:            sarifPath,
+		SaveReport:           saveReport,
+		SarifMinSeverity:     sarifMinSeverity,
+		FailOnSeverity:       failOnSeverity,
+		CancelOnTimeout:      v.GetBool("cancel_on_timeout"),
 	}, nil
 }

@@ -1,0 +1,107 @@
+[
+  {
+    "analysis_type": "static",
+    "category": "privacy",
+    "check_id": "affected_full",
+    "hidden": false,
+    "recommendations": {
+      "developer": "Fix it"
+    },
+    "severity": "high",
+    "title": "Affected with everything",
+    "description": "desc",
+    "cvss": 7.5,
+    "cvss_vector": "CVSS:3.1/AV:N",
+    "changes": [],
+    "regulations": [
+      {
+        "type": "owasp",
+        "links": [
+          {
+            "id": "M1",
+            "url": "https://example.com/m1"
+          }
+        ]
+      }
+    ],
+    "unique_vulnerability_id": 42,
+    "affected": true,
+    "context": {
+      "rows": [
+        {
+          "k": "v"
+        }
+      ],
+      "fields": {
+        "x": {
+          "y": 1
+        }
+      }
+    },
+    "vulnerability_title": "New spelling",
+    "is_observation": false,
+    "extra_unknown": {
+      "nested": true
+    }
+  },
+  {
+    "analysis_type": "static",
+    "category": "privacy",
+    "check_id": "affected_legacy",
+    "hidden": false,
+    "recommendations": {
+      "developer": "Fix it"
+    },
+    "severity": "medium",
+    "title": "Affected legacy spelling",
+    "description": "desc",
+    "cvss": null,
+    "cvss_vector": "CVSS:3.1/AV:N",
+    "changes": [],
+    "regulations": [
+      {
+        "type": "owasp",
+        "links": [
+          {
+            "id": "M1",
+            "url": "https://example.com/m1"
+          }
+        ]
+      }
+    ],
+    "unique_vulnerability_id": 42,
+    "affected": true,
+    "context": {
+      "rows": []
+    },
+    "vulnerability_titl": "Old spelling"
+  },
+  {
+    "analysis_type": "static",
+    "category": "privacy",
+    "check_id": "not_affected",
+    "hidden": false,
+    "recommendations": {
+      "developer": "Fix it"
+    },
+    "severity": "high",
+    "title": "Not affected",
+    "description": "desc",
+    "cvss": 7.5,
+    "cvss_vector": "CVSS:3.1/AV:N",
+    "changes": [],
+    "regulations": [
+      {
+        "type": "owasp",
+        "links": [
+          {
+            "id": "M1",
+            "url": "https://example.com/m1"
+          }
+        ]
+      }
+    ],
+    "unique_vulnerability_id": 42,
+    "affected": false
+  }
+]

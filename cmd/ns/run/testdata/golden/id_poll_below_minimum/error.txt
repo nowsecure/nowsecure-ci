@@ -1,0 +1,1 @@
+the score 42.50 is less than the required minimum 50

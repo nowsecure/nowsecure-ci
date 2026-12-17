@@ -13,6 +13,7 @@ import (
 
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/run"
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
+	"github.com/nowsecure/nowsecure-ci/cmd/ns/whoami"
 	"github.com/nowsecure/nowsecure-ci/internal"
 )
 
@@ -76,7 +77,10 @@ func RootCommand(ctx context.Context, v *viper.Viper, config *internal.BaseConfi
 
 	rootCmd.MarkFlagsMutuallyExclusive("log-level", "verbose")
 
-	rootCmd.AddCommand(run.RunCommand(ctx, v, config))
+	rootCmd.AddCommand(
+		run.RunCommand(ctx, v, config),
+		whoami.Command(v, config),
+	)
 
 	return rootCmd
 }

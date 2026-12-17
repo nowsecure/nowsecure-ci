@@ -44,21 +44,26 @@ ns run id [app-id] \
 ### Options inherited from parent commands
 
 ```
-      --analysis-type string    One of: full, static, sbom (default "full")
-      --api-host string         REST API base url (default "https://api.nowsecure.com")
-      --artifacts-dir string    directory in which to put artifacts (default "$PWD")
-      --ci-environment string   appended to the user_agent header
-  -c, --config string           config file path
-      --group-ref string        group uuid with which to run assessments
-      --log-level string        logging level (default "info")
-      --minimum-score int       score threshold below which we exit code 1
-  -o, --output string           write  output to <file> instead of stdout.
-      --output-format string    write  output in specified format. (default "json")
-      --poll-for-minutes int    polling max duration (default 60)
-      --save-findings           fetch all findings associated with an assessment and write to $PWD/findings.json
-      --token string            auth token for REST API
-      --ui-host string          UI base url (default "https://app.nowsecure.com")
-  -v, --verbose                 enable verbose logging (same as --log-level debug)
+      --analysis-type string        One of: full, static, sbom (default "full")
+      --api-host string             REST API base url (default "https://api.nowsecure.com")
+      --artifacts-dir string        directory in which to put artifacts (default "$PWD")
+      --cancel-on-timeout           cancel the assessment if polling times out
+      --ci-environment string       appended to the user_agent header
+  -c, --config string               config file path
+      --fail-on-severity string     exit code 1 if any affected finding is at or above this severity
+      --group-ref string            group uuid with which to run assessments
+      --log-level string            logging level (default "info")
+      --minimum-score int           score threshold below which we exit code 1
+  -o, --output string               write  output to <file> instead of stdout.
+      --output-format string        write  output in specified format. (default "json")
+      --poll-for-minutes int        polling max duration (default 60)
+      --sarif-file string           write affected findings as SARIF 2.1.0 to this path (e.g. for GitHub code scanning)
+      --sarif-min-severity string   only include findings at or above this severity in the --sarif-file output; one of: info, low, medium, high, critical
+      --save-findings               fetch all findings associated with an assessment and write to $PWD/findings.json
+      --save-report                 download the assessment report PDF and write to $PWD/report.pdf
+      --token string                auth token for REST API
+      --ui-host string              UI base url (default "https://app.nowsecure.com")
+  -v, --verbose                     enable verbose logging (same as --log-level debug)
 ```
 
 ### SEE ALSO
