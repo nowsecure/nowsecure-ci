@@ -34,6 +34,8 @@ func main() {
 
 	root := cmd.RootCommand(context.Background(), v, &config)
 	root.DisableAutoGenTag = true // stable, reproducible files (no timestamp footer)
+	// cobra only adds `completion` when the CLI executes, so add it here for the docs.
+	root.InitDefaultCompletionCmd()
 
 	switch *format {
 	case "markdown":

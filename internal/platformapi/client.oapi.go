@@ -641,6 +641,33 @@ func (e PostAppJSONBodyPlatform) Valid() bool {
 	}
 }
 
+// Defines values for PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus.
+const (
+	PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusCancelled  PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus = "cancelled"
+	PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusCompleted  PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus = "completed"
+	PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusFailed     PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus = "failed"
+	PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusPending    PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus = "pending"
+	PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusProcessing PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus = "processing"
+)
+
+// Valid indicates whether the value is a known member of the PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus enum.
+func (e PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusCancelled:
+		return true
+	case PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusCompleted:
+		return true
+	case PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusFailed:
+		return true
+	case PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusPending:
+		return true
+	case PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatusProcessing:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetAppPlatformPackageParamsPlatform.
 const (
 	GetAppPlatformPackageParamsPlatformAndroid     GetAppPlatformPackageParamsPlatform = "android"
@@ -1196,6 +1223,66 @@ func (e PostAppPlatformPackageRunnerParamsPlatform) Valid() bool {
 	case PostAppPlatformPackageRunnerParamsPlatformAndroid:
 		return true
 	case PostAppPlatformPackageRunnerParamsPlatformIos:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetAssessmentRefCyclonedxParamsSpecVersion.
+const (
+	N13 GetAssessmentRefCyclonedxParamsSpecVersion = "1.3"
+	N14 GetAssessmentRefCyclonedxParamsSpecVersion = "1.4"
+	N15 GetAssessmentRefCyclonedxParamsSpecVersion = "1.5"
+	N16 GetAssessmentRefCyclonedxParamsSpecVersion = "1.6"
+	N17 GetAssessmentRefCyclonedxParamsSpecVersion = "1.7"
+)
+
+// Valid indicates whether the value is a known member of the GetAssessmentRefCyclonedxParamsSpecVersion enum.
+func (e GetAssessmentRefCyclonedxParamsSpecVersion) Valid() bool {
+	switch e {
+	case N13:
+		return true
+	case N14:
+		return true
+	case N15:
+		return true
+	case N16:
+		return true
+	case N17:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetAssessmentRefCyclonedxParamsFormat.
+const (
+	Json GetAssessmentRefCyclonedxParamsFormat = "json"
+	Xml  GetAssessmentRefCyclonedxParamsFormat = "xml"
+)
+
+// Valid indicates whether the value is a known member of the GetAssessmentRefCyclonedxParamsFormat enum.
+func (e GetAssessmentRefCyclonedxParamsFormat) Valid() bool {
+	switch e {
+	case Json:
+		return true
+	case Xml:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetAssessmentRefCyclonedx200JSONResponseBodyBomFormat.
+const (
+	CycloneDX GetAssessmentRefCyclonedx200JSONResponseBodyBomFormat = "CycloneDX"
+)
+
+// Valid indicates whether the value is a known member of the GetAssessmentRefCyclonedx200JSONResponseBodyBomFormat enum.
+func (e GetAssessmentRefCyclonedx200JSONResponseBodyBomFormat) Valid() bool {
+	switch e {
+	case CycloneDX:
 		return true
 	default:
 		return false
@@ -3145,6 +3232,9 @@ type PostAppParams struct {
 // PostAppJSONBodyPlatform defines model for PostAppJSONBody.Platform.
 type PostAppJSONBodyPlatform string
 
+// PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus defines model for PostAppAssessmentTaskTaskCancel2XXJSONResponseBody.Status.
+type PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus string
+
 // GetAppPlatformPackageParams defines parameters for GetAppPlatformPackage.
 type GetAppPlatformPackageParams struct {
 	// Group The UUID group ref of the application to get (Optional if the application is only in one group).
@@ -3735,6 +3825,49 @@ type PostAppPlatformPackageRunnerParams struct {
 
 // PostAppPlatformPackageRunnerParamsPlatform defines parameters for PostAppPlatformPackageRunner.
 type PostAppPlatformPackageRunnerParamsPlatform string
+
+// GetAssessmentRefCyclonedxParams defines parameters for GetAssessmentRefCyclonedx.
+type GetAssessmentRefCyclonedxParams struct {
+	// SpecVersion CycloneDX specification version. Defaults to 1.7. Versions 1.4–1.7 are supported; 1.3 returns the legacy XML report.
+	SpecVersion *GetAssessmentRefCyclonedxParamsSpecVersion `form:"specVersion,omitempty" json:"specVersion,omitempty"`
+
+	// Format Output format. Defaults to XML. JSON is available for spec versions 1.4–1.7; the legacy 1.3 report is XML only.
+	Format *GetAssessmentRefCyclonedxParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetAssessmentRefCyclonedxParamsSpecVersion defines parameters for GetAssessmentRefCyclonedx.
+type GetAssessmentRefCyclonedxParamsSpecVersion string
+
+// GetAssessmentRefCyclonedxParamsFormat defines parameters for GetAssessmentRefCyclonedx.
+type GetAssessmentRefCyclonedxParamsFormat string
+
+// GetAssessmentRefCyclonedx200JSONResponseBodyBomFormat defines model for GetAssessmentRefCyclonedx200JSONResponseBody.BomFormat.
+type GetAssessmentRefCyclonedx200JSONResponseBodyBomFormat string
+
+// GetAssessmentRefCyclonedx200JSONResponseBody_Metadata defines model for GetAssessmentRefCyclonedx200JSONResponseBody.Metadata.
+type GetAssessmentRefCyclonedx200JSONResponseBody_Metadata struct {
+	Component            *map[string]any `json:"component,omitempty"`
+	Timestamp            time.Time       `json:"timestamp"`
+	AdditionalProperties map[string]any  `json:"-"`
+}
+
+// GetAssessmentRefCyclonedx200JSONResponseBody defines the 200 response body for GetAssessmentRefCyclonedx for application/json ContentType.
+type GetAssessmentRefCyclonedx200JSONResponseBody struct {
+	BomFormat  GetAssessmentRefCyclonedx200JSONResponseBodyBomFormat `json:"bomFormat"`
+	Components []map[string]any                                      `json:"components"`
+	Metadata   GetAssessmentRefCyclonedx200JSONResponseBody_Metadata `json:"metadata"`
+
+	// SerialNumber Examples: urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79
+	SerialNumber string            `json:"serialNumber"`
+	Services     *[]map[string]any `json:"services,omitempty"`
+
+	// SpecVersion Examples: 1.7
+	SpecVersion string `json:"specVersion"`
+
+	// Version Examples: 1
+	Version              int            `json:"version"`
+	AdditionalProperties map[string]any `json:"-"`
+}
 
 // GetAssessmentTaskFindingsParams defines parameters for GetAssessmentTaskFindings.
 type GetAssessmentTaskFindingsParams struct {
@@ -5599,6 +5732,235 @@ func (a GetAppPlatformPackageAssessmentTaskResults2XXJSONResponseBody_1_Item) Ma
 	object["title"], err = runtime.JSONMarshal(a.Title)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'title': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for GetAssessmentRefCyclonedx200JSONResponseBody_Metadata. Returns the specified
+// element and whether it was found
+func (a GetAssessmentRefCyclonedx200JSONResponseBody_Metadata) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for GetAssessmentRefCyclonedx200JSONResponseBody_Metadata
+func (a *GetAssessmentRefCyclonedx200JSONResponseBody_Metadata) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for GetAssessmentRefCyclonedx200JSONResponseBody_Metadata to handle AdditionalProperties
+func (a *GetAssessmentRefCyclonedx200JSONResponseBody_Metadata) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["component"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Component)
+		if err != nil {
+			return fmt.Errorf("error reading 'component': %w", err)
+		}
+		delete(object, "component")
+	}
+
+	if raw, found := object["timestamp"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timestamp)
+		if err != nil {
+			return fmt.Errorf("error reading 'timestamp': %w", err)
+		}
+		delete(object, "timestamp")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for GetAssessmentRefCyclonedx200JSONResponseBody_Metadata to handle AdditionalProperties
+func (a GetAssessmentRefCyclonedx200JSONResponseBody_Metadata) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Component != nil {
+		object["component"], err = runtime.JSONMarshal(a.Component)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'component': %w", err)
+		}
+	}
+
+	object["timestamp"], err = runtime.JSONMarshal(a.Timestamp)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'timestamp': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for GetAssessmentRefCyclonedx200JSONResponseBody. Returns the specified
+// element and whether it was found
+func (a GetAssessmentRefCyclonedx200JSONResponseBody) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for GetAssessmentRefCyclonedx200JSONResponseBody
+func (a *GetAssessmentRefCyclonedx200JSONResponseBody) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for GetAssessmentRefCyclonedx200JSONResponseBody to handle AdditionalProperties
+func (a *GetAssessmentRefCyclonedx200JSONResponseBody) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["bomFormat"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.BomFormat)
+		if err != nil {
+			return fmt.Errorf("error reading 'bomFormat': %w", err)
+		}
+		delete(object, "bomFormat")
+	}
+
+	if raw, found := object["components"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Components)
+		if err != nil {
+			return fmt.Errorf("error reading 'components': %w", err)
+		}
+		delete(object, "components")
+	}
+
+	if raw, found := object["metadata"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Metadata)
+		if err != nil {
+			return fmt.Errorf("error reading 'metadata': %w", err)
+		}
+		delete(object, "metadata")
+	}
+
+	if raw, found := object["serialNumber"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.SerialNumber)
+		if err != nil {
+			return fmt.Errorf("error reading 'serialNumber': %w", err)
+		}
+		delete(object, "serialNumber")
+	}
+
+	if raw, found := object["services"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Services)
+		if err != nil {
+			return fmt.Errorf("error reading 'services': %w", err)
+		}
+		delete(object, "services")
+	}
+
+	if raw, found := object["specVersion"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.SpecVersion)
+		if err != nil {
+			return fmt.Errorf("error reading 'specVersion': %w", err)
+		}
+		delete(object, "specVersion")
+	}
+
+	if raw, found := object["version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Version)
+		if err != nil {
+			return fmt.Errorf("error reading 'version': %w", err)
+		}
+		delete(object, "version")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for GetAssessmentRefCyclonedx200JSONResponseBody to handle AdditionalProperties
+func (a GetAssessmentRefCyclonedx200JSONResponseBody) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["bomFormat"], err = runtime.JSONMarshal(a.BomFormat)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'bomFormat': %w", err)
+	}
+
+	if a.Components != nil {
+		object["components"], err = runtime.JSONMarshal(a.Components)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'components': %w", err)
+		}
+	}
+
+	object["metadata"], err = runtime.JSONMarshal(a.Metadata)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'metadata': %w", err)
+	}
+
+	object["serialNumber"], err = runtime.JSONMarshal(a.SerialNumber)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'serialNumber': %w", err)
+	}
+
+	if a.Services != nil {
+		object["services"], err = runtime.JSONMarshal(a.Services)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'services': %w", err)
+		}
+	}
+
+	object["specVersion"], err = runtime.JSONMarshal(a.SpecVersion)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'specVersion': %w", err)
+	}
+
+	object["version"], err = runtime.JSONMarshal(a.Version)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'version': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -7666,6 +8028,25 @@ type ClientInterface interface {
 	// Corresponds with POST /app (the `PostApp` operationId).
 	PostApp(ctx context.Context, params *PostAppParams, body PostAppJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PostAppAssessmentTaskTaskCancel Cancel an assessment
+	//
+	// ## Description
+	//
+	// Cancels the given assessment.<br />
+	//
+	// ---
+	//
+	// ## Access Control
+	//
+	// **User requires any permission:**
+	//
+	// &nbsp;&nbsp;&bull; `myorganization::auto.assessment:stop` when cancelling any assessment in the user's organization
+	//
+	// &nbsp;&nbsp;&bull; `myself::auto.assessment:stop` when cancelling an assessment the user triggered
+	//
+	// Corresponds with POST /app/assessment/task/{task}/cancel (the `PostAppAssessmentTaskTaskCancel` operationId).
+	PostAppAssessmentTaskTaskCancel(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetAppPlatformPackage View application
 	//
 	// ## Description
@@ -7915,6 +8296,21 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /app/{platform}/{package}/runner (the `PostAppPlatformPackageRunner` operationId).
 	PostAppPlatformPackageRunner(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, body PostAppPlatformPackageRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAssessmentRefCyclonedx Generate CycloneDX report
+	//
+	// ## Description
+	//
+	// Generates an OWASP CycloneDX Software Bill of Materials (SBoM). Defaults to spec 1.7 in XML. Use `specVersion` (1.3–1.7) and `format` (xml|json) to negotiate the output; `specVersion=1.3` returns the original legacy report for backward compatibility.<br />
+	//
+	// ---
+	//
+	// ## Access Control
+	//
+	// **User requires permission:** `mygroup::auto.assessment:view`
+	//
+	// Corresponds with GET /assessment/{ref}/cyclonedx (the `GetAssessmentRefCyclonedx` operationId).
+	GetAssessmentRefCyclonedx(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAssessmentRefReportHtml Generate assessment HTML report
 	//
@@ -8405,6 +8801,35 @@ func (c *Client) PostApp(ctx context.Context, params *PostAppParams, body PostAp
 	return c.Client.Do(req)
 }
 
+// PostAppAssessmentTaskTaskCancel Cancel an assessment
+//
+// ## Description
+//
+// Cancels the given assessment.<br />
+//
+// ---
+//
+// ## Access Control
+//
+// **User requires any permission:**
+//
+// &nbsp;&nbsp;&bull; `myorganization::auto.assessment:stop` when cancelling any assessment in the user's organization
+//
+// &nbsp;&nbsp;&bull; `myself::auto.assessment:stop` when cancelling an assessment the user triggered
+//
+// Corresponds with POST /app/assessment/task/{task}/cancel (the `PostAppAssessmentTaskTaskCancel` operationId).
+func (c *Client) PostAppAssessmentTaskTaskCancel(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostAppAssessmentTaskTaskCancelRequest(c.Server, task)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetAppPlatformPackage View application
 //
 // ## Description
@@ -8805,6 +9230,31 @@ func (c *Client) PostAppPlatformPackageRunnerWithBody(ctx context.Context, platf
 // Corresponds with POST /app/{platform}/{package}/runner (the `PostAppPlatformPackageRunner` operationId).
 func (c *Client) PostAppPlatformPackageRunner(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, body PostAppPlatformPackageRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPostAppPlatformPackageRunnerRequest(c.Server, platform, pPackage, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAssessmentRefCyclonedx Generate CycloneDX report
+//
+// ## Description
+//
+// Generates an OWASP CycloneDX Software Bill of Materials (SBoM). Defaults to spec 1.7 in XML. Use `specVersion` (1.3–1.7) and `format` (xml|json) to negotiate the output; `specVersion=1.3` returns the original legacy report for backward compatibility.<br />
+//
+// ---
+//
+// ## Access Control
+//
+// **User requires permission:** `mygroup::auto.assessment:view`
+//
+// Corresponds with GET /assessment/{ref}/cyclonedx (the `GetAssessmentRefCyclonedx` operationId).
+func (c *Client) GetAssessmentRefCyclonedx(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAssessmentRefCyclonedxRequest(c.Server, ref, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9631,6 +10081,40 @@ func NewPostAppRequestWithBody(server string, params *PostAppParams, contentType
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPostAppAssessmentTaskTaskCancelRequest constructs an http.Request for the PostAppAssessmentTaskTaskCancel method
+func NewPostAppAssessmentTaskTaskCancelRequest(server string, task int64) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "task", task, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/app/assessment/task/" + pathParam0 + "/cancel"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -10693,6 +11177,79 @@ func NewPostAppPlatformPackageRunnerRequestWithBody(server string, platform Post
 	return req, nil
 }
 
+// NewGetAssessmentRefCyclonedxRequest constructs an http.Request for the GetAssessmentRefCyclonedx method
+func NewGetAssessmentRefCyclonedxRequest(server string, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "ref", ref, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/assessment/" + pathParam0 + "/cyclonedx"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.SpecVersion != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "specVersion", *params.SpecVersion, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetAssessmentRefReportHtmlRequest constructs an http.Request for the GetAssessmentRefReportHtml method
 func NewGetAssessmentRefReportHtmlRequest(server string, ref openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -11689,6 +12246,27 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /app (the `PostApp` operationId).
 	PostAppWithResponse(ctx context.Context, params *PostAppParams, body PostAppJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAppResponse, error)
 
+	// PostAppAssessmentTaskTaskCancelWithResponse Cancel an assessment
+	//
+	// ## Description
+	//
+	// Cancels the given assessment.<br />
+	//
+	// ---
+	//
+	// ## Access Control
+	//
+	// **User requires any permission:**
+	//
+	// &nbsp;&nbsp;&bull; `myorganization::auto.assessment:stop` when cancelling any assessment in the user's organization
+	//
+	// &nbsp;&nbsp;&bull; `myself::auto.assessment:stop` when cancelling an assessment the user triggered
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /app/assessment/task/{task}/cancel (the `PostAppAssessmentTaskTaskCancel` operationId).
+	PostAppAssessmentTaskTaskCancelWithResponse(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*PostAppAssessmentTaskTaskCancelResponse, error)
+
 	// GetAppPlatformPackageWithResponse View application
 	//
 	// ## Description
@@ -11962,6 +12540,23 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /app/{platform}/{package}/runner (the `PostAppPlatformPackageRunner` operationId).
 	PostAppPlatformPackageRunnerWithResponse(ctx context.Context, platform PostAppPlatformPackageRunnerParamsPlatform, pPackage string, params *PostAppPlatformPackageRunnerParams, body PostAppPlatformPackageRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAppPlatformPackageRunnerResponse, error)
+
+	// GetAssessmentRefCyclonedxWithResponse Generate CycloneDX report
+	//
+	// ## Description
+	//
+	// Generates an OWASP CycloneDX Software Bill of Materials (SBoM). Defaults to spec 1.7 in XML. Use `specVersion` (1.3–1.7) and `format` (xml|json) to negotiate the output; `specVersion=1.3` returns the original legacy report for backward compatibility.<br />
+	//
+	// ---
+	//
+	// ## Access Control
+	//
+	// **User requires permission:** `mygroup::auto.assessment:view`
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /assessment/{ref}/cyclonedx (the `GetAssessmentRefCyclonedx` operationId).
+	GetAssessmentRefCyclonedxWithResponse(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*GetAssessmentRefCyclonedxResponse, error)
 
 	// GetAssessmentRefReportHtmlWithResponse Generate assessment HTML report
 	//
@@ -12543,6 +13138,71 @@ func (r PostAppResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostAppResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PostAppAssessmentTaskTaskCancelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON2XX the response for an HTTP 2XX `application/json` response
+	JSON2XX *struct {
+		// Status The state of the assessment.
+		//
+		// Example: completed
+		Status PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus `json:"status"`
+	}
+	// JSON4XX the response for an HTTP 4XX `application/json` response
+	JSON4XX *LabRouteError
+	// JSON5XX the response for an HTTP 5XX `application/json` response
+	JSON5XX *LabRouteError
+}
+
+// GetJSON2XX returns the response for an HTTP 2XX `application/json` response
+func (r PostAppAssessmentTaskTaskCancelResponse) GetJSON2XX() *struct {
+	// Status The state of the assessment.
+	//
+	// Example: completed
+	Status PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus `json:"status"`
+} {
+	return r.JSON2XX
+}
+
+// GetJSON4XX returns the response for an HTTP 4XX `application/json` response
+func (r PostAppAssessmentTaskTaskCancelResponse) GetJSON4XX() *LabRouteError {
+	return r.JSON4XX
+}
+
+// GetJSON5XX returns the response for an HTTP 5XX `application/json` response
+func (r PostAppAssessmentTaskTaskCancelResponse) GetJSON5XX() *LabRouteError {
+	return r.JSON5XX
+}
+
+// GetBody returns the raw response body bytes
+func (r PostAppAssessmentTaskTaskCancelResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostAppAssessmentTaskTaskCancelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostAppAssessmentTaskTaskCancelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostAppAssessmentTaskTaskCancelResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -15127,6 +15787,75 @@ func (r PostAppPlatformPackageRunnerResponse) ContentType() string {
 	return ""
 }
 
+type GetAssessmentRefCyclonedxResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GetAssessmentRefCyclonedx200JSONResponseBody
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *string
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *string
+	// JSON4XX the response for an HTTP 4XX `application/json` response
+	JSON4XX *StandardError
+	// JSON5XX the response for an HTTP 5XX `application/json` response
+	JSON5XX *StandardError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAssessmentRefCyclonedxResponse) GetJSON200() *GetAssessmentRefCyclonedx200JSONResponseBody {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAssessmentRefCyclonedxResponse) GetJSON400() *string {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAssessmentRefCyclonedxResponse) GetJSON403() *string {
+	return r.JSON403
+}
+
+// GetJSON4XX returns the response for an HTTP 4XX `application/json` response
+func (r GetAssessmentRefCyclonedxResponse) GetJSON4XX() *StandardError {
+	return r.JSON4XX
+}
+
+// GetJSON5XX returns the response for an HTTP 5XX `application/json` response
+func (r GetAssessmentRefCyclonedxResponse) GetJSON5XX() *StandardError {
+	return r.JSON5XX
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAssessmentRefCyclonedxResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAssessmentRefCyclonedxResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAssessmentRefCyclonedxResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAssessmentRefCyclonedxResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetAssessmentRefReportHtmlResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -16406,6 +17135,33 @@ func (c *ClientWithResponses) PostAppWithResponse(ctx context.Context, params *P
 	return ParsePostAppResponse(rsp)
 }
 
+// PostAppAssessmentTaskTaskCancelWithResponse Cancel an assessment
+//
+// ## Description
+//
+// Cancels the given assessment.<br />
+//
+// ---
+//
+// ## Access Control
+//
+// **User requires any permission:**
+//
+// &nbsp;&nbsp;&bull; `myorganization::auto.assessment:stop` when cancelling any assessment in the user's organization
+//
+// &nbsp;&nbsp;&bull; `myself::auto.assessment:stop` when cancelling an assessment the user triggered
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /app/assessment/task/{task}/cancel (the `PostAppAssessmentTaskTaskCancel` operationId).
+func (c *ClientWithResponses) PostAppAssessmentTaskTaskCancelWithResponse(ctx context.Context, task int64, reqEditors ...RequestEditorFn) (*PostAppAssessmentTaskTaskCancelResponse, error) {
+	rsp, err := c.PostAppAssessmentTaskTaskCancel(ctx, task, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostAppAssessmentTaskTaskCancelResponse(rsp)
+}
+
 // GetAppPlatformPackageWithResponse View application
 //
 // ## Description
@@ -16774,6 +17530,29 @@ func (c *ClientWithResponses) PostAppPlatformPackageRunnerWithResponse(ctx conte
 		return nil, err
 	}
 	return ParsePostAppPlatformPackageRunnerResponse(rsp)
+}
+
+// GetAssessmentRefCyclonedxWithResponse Generate CycloneDX report
+//
+// ## Description
+//
+// Generates an OWASP CycloneDX Software Bill of Materials (SBoM). Defaults to spec 1.7 in XML. Use `specVersion` (1.3–1.7) and `format` (xml|json) to negotiate the output; `specVersion=1.3` returns the original legacy report for backward compatibility.<br />
+//
+// ---
+//
+// ## Access Control
+//
+// **User requires permission:** `mygroup::auto.assessment:view`
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /assessment/{ref}/cyclonedx (the `GetAssessmentRefCyclonedx` operationId).
+func (c *ClientWithResponses) GetAssessmentRefCyclonedxWithResponse(ctx context.Context, ref openapi_types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*GetAssessmentRefCyclonedxResponse, error) {
+	rsp, err := c.GetAssessmentRefCyclonedx(ctx, ref, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAssessmentRefCyclonedxResponse(rsp)
 }
 
 // GetAssessmentRefReportHtmlWithResponse Generate assessment HTML report
@@ -17403,6 +18182,51 @@ func ParsePostAppResponse(rsp *http.Response) (*PostAppResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 2:
 		var dest LabApp
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON2XX = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 4:
+		var dest LabRouteError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON4XX = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 5:
+		var dest LabRouteError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON5XX = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostAppAssessmentTaskTaskCancelResponse parses an HTTP response from a PostAppAssessmentTaskTaskCancelWithResponse call
+func ParsePostAppAssessmentTaskTaskCancelResponse(rsp *http.Response) (*PostAppAssessmentTaskTaskCancelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostAppAssessmentTaskTaskCancelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 2:
+		var dest struct {
+			// Status The state of the assessment.
+			//
+			// Example: completed
+			Status PostAppAssessmentTaskTaskCancel2XXJSONResponseBodyStatus `json:"status"`
+		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -18881,6 +19705,60 @@ func ParsePostAppPlatformPackageRunnerResponse(rsp *http.Response) (*PostAppPlat
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 5:
 		var dest LabRouteError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON5XX = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAssessmentRefCyclonedxResponse parses an HTTP response from a GetAssessmentRefCyclonedxWithResponse call
+func ParseGetAssessmentRefCyclonedxResponse(rsp *http.Response) (*GetAssessmentRefCyclonedxResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAssessmentRefCyclonedxResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetAssessmentRefCyclonedx200JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest string
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest string
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 4:
+		var dest StandardError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON4XX = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode/100 == 5:
+		var dest StandardError
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

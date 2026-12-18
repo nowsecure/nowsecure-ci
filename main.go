@@ -13,12 +13,7 @@ import (
 )
 
 func main() {
-	ctx := zerolog.New(internal.ConsoleLevelWriter{}).
-		With().
-		Timestamp().
-		Logger().
-		Level(zerolog.WarnLevel).
-		WithContext(context.Background())
+	ctx := internal.LoggerWithLevel(zerolog.WarnLevel).WithContext(context.Background())
 
 	v := viper.New()
 	config := internal.BaseConfig{}

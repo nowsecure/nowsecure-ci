@@ -18,6 +18,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
 	"github.com/nowsecure/nowsecure-ci/internal"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
+	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
 
@@ -85,8 +86,8 @@ func assertGolden(t *testing.T, name, file string, got []byte) {
 }
 
 func TestGolden(t *testing.T) {
-	toolVersion = func() string { return "test" }
-	t.Cleanup(func() { toolVersion = version.Version })
+	results.ToolVersion = func() string { return "test" }
+	t.Cleanup(func() { results.ToolVersion = version.Version })
 
 	const (
 		packageName = "com.example.app"
@@ -115,7 +116,9 @@ func TestGolden(t *testing.T) {
 		failOnSeverity  *severity.Level
 		saveReport      bool
 		cancelOnTimeout bool
-		run             func(ctx context.Context, config *internal.RunConfig) error
+		// findingsNotReady cases poll for findings until the deadline.
+		findingsNotReady bool
+		run              func(ctx context.Context, config *internal.RunConfig) error
 	}{
 		{
 			name:   "file_no_poll",
@@ -227,7 +230,22 @@ func TestGolden(t *testing.T) {
 				{http.MethodGet, task, "assessment_completed.json"},
 				{http.MethodGet, findings, "findings_null.json"},
 			},
+			poll:             true,
+			failOnSeverity:   &high,
+			cancelOnTimeout:  true,
+			findingsNotReady: true,
+			run:              func(ctx context.Context, c *internal.RunConfig) error { return ByPackage(ctx, packageName, c) },
+		},
+		{
+			name: "package_poll_findings_sarif_gate",
+			routes: []fixtureRoute{
+				{http.MethodPost, assessment, "build.json"},
+				{http.MethodGet, task, "assessment_completed.json"},
+				{http.MethodGet, findings, "findings.json"},
+			},
 			poll:           true,
+			saveFindings:   true,
+			sarif:          true,
 			failOnSeverity: &high,
 			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByPackage(ctx, packageName, c) },
 		},
@@ -298,7 +316,20 @@ func TestGolden(t *testing.T) {
 				require.Equal(t, want, got, "report.pdf should be saved byte for byte")
 			}
 
-			if tc.cancelOnTimeout {
+			findingsRequests := 0
+			for _, r := range doer.requests {
+				if r == http.MethodGet+" "+findings {
+					findingsRequests++
+				}
+			}
+			if tc.findingsNotReady {
+				require.Greater(t, findingsRequests, 1, "polling should wait for findings")
+				require.NotContains(t, doer.requests, http.MethodPost+" "+cancel, "a completed assessment should not be canceled")
+			} else {
+				require.LessOrEqual(t, findingsRequests, 1, "findings should be fetched at most once")
+			}
+
+			if tc.cancelOnTimeout && !tc.findingsNotReady {
 				require.Contains(t, doer.requests, http.MethodPost+" "+cancel, "assessment should be canceled")
 			}
 		})
