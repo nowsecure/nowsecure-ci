@@ -21,11 +21,11 @@ Every command and flag is documented in [docs/cli](docs/cli/ns.md). The same tex
 | [`ns run file`](docs/cli/ns_run_file.md) | Upload an app binary and run an assessment |
 | [`ns run package`](docs/cli/ns_run_package.md) | Run an assessment for an existing app by package name |
 | [`ns run id`](docs/cli/ns_run_id.md) | Run an assessment for an existing app by app ID |
-| [`ns assessment get`](docs/cli/ns_assessment_get.md) | Show an assessment, optionally waiting for it and gating on the results |
-| [`ns assessment cancel`](docs/cli/ns_assessment_cancel.md) | Cancel an assessment |
-| [`ns assessment sarif`](docs/cli/ns_assessment_sarif.md) | Write an assessment's findings as SARIF |
-| [`ns assessment sbom`](docs/cli/ns_assessment_sbom.md) | Download an assessment's SBOM (CycloneDX) |
-| [`ns assessment github-snapshot`](docs/cli/ns_assessment_github-snapshot.md) | Write an assessment's SBOM as a GitHub dependency snapshot |
+| [`ns get assessment`](docs/cli/ns_get_assessment.md) | Show an assessment, optionally waiting for it and gating on the results |
+| [`ns cancel assessment`](docs/cli/ns_cancel_assessment.md) | Cancel an assessment |
+| [`ns get sarif`](docs/cli/ns_get_sarif.md) | Write an assessment's findings as SARIF |
+| [`ns get sbom`](docs/cli/ns_get_sbom.md) | Download an assessment's SBOM (CycloneDX) |
+| [`ns get github-snapshot`](docs/cli/ns_get_github-snapshot.md) | Write an assessment's SBOM as a GitHub dependency snapshot |
 | [`ns whoami`](docs/cli/ns_whoami.md) | Show the user and organization an API token belongs to |
 | [`ns completion`](docs/cli/ns_completion.md) | Generate shell completion scripts |
 
@@ -79,7 +79,7 @@ with a flag, an environment variable, `$HOME/.ns-ci.yaml`,
 or `--config`. Both hosts must use `https` and be a `nowsecure.com` or `nowsecure.io` domain
 (`http` is allowed only for `localhost`).
 
-Settings with the same name are shared between commands. For example, `NS_MINIMUM_SCORE` applies to both `ns run` and `ns assessment get`.
+Settings with the same name are shared between commands. For example, `NS_MINIMUM_SCORE` applies to both `ns run` and `ns get assessment`.
 
 ## Output and exit codes
 
@@ -104,7 +104,7 @@ Waiting for an assessment in the build job uses up pipeline minutes. Instead, st
 ns run file ./app.apk --group-ref YOUR_GROUP_UUID --poll-for-minutes 0 -o run.json
 
 # Later job, with run.json passed along as an artifact
-ns assessment get --from run.json --poll-for-minutes 60 --minimum-score 70
+ns get assessment --from run.json --poll-for-minutes 60 --minimum-score 70
 ```
 
 ### GitHub code scanning and dependency graph
@@ -125,7 +125,7 @@ Write SARIF for code scanning and a dependency snapshot for the dependency graph
 ```
 
 The snapshot takes its commit, ref and job ID from GitHub Actions. The dependency graph only updates for snapshots
-of the default branch. See [`ns assessment github-snapshot`](docs/cli/ns_assessment_github-snapshot.md) for pull
+of the default branch. See [`ns get github-snapshot`](docs/cli/ns_get_github-snapshot.md) for pull
 request workflows.
 
 ## Contributing
