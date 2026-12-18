@@ -118,7 +118,7 @@ func checkAssessment(ctx context.Context, client platformapi.ClientWithResponses
 		errorCode = *resp.JSON2XX.TaskErrorCode
 	}
 
-	failed := platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus("failed")
+	failed := platformapi.GetAppPlatformPackageAssessmentTask2XXJSONResponseBodyTaskStatus("failed")
 	if *resp.JSON2XX.TaskStatus == failed {
 		zerolog.Ctx(ctx).Debug().Msg("Polling complete")
 		return nil, false, fmt.Errorf("assessment failed with %v error code", errorCode)
@@ -130,7 +130,7 @@ func checkAssessment(ctx context.Context, client platformapi.ClientWithResponses
 // IsComplete reports whether the assessment has finished and has a score. A 2XX indicates a
 // finalized assessment but not necessarily the findings or score being calculated.
 func IsComplete(resp *platformapi.GetAppPlatformPackageAssessmentTaskResponse) bool {
-	completed := platformapi.GetAppPlatformPackageAssessmentTask2XXTaskStatus("completed")
+	completed := platformapi.GetAppPlatformPackageAssessmentTask2XXJSONResponseBodyTaskStatus("completed")
 	return resp.JSON2XX != nil && resp.JSON2XX.TaskStatus != nil &&
 		*resp.JSON2XX.TaskStatus == completed && resp.JSON2XX.AdjustedScore != nil
 }
@@ -184,10 +184,14 @@ func Process(ctx context.Context, client platformapi.ClientWithResponsesInterfac
 	if err != nil {
 		return errors.Join(append(errs, fmt.Errorf("failed to fetch findings: %w", err))...)
 	}
-	var items []platformapi.GetAssessmentTaskFindings_2XX_Item
-	if fetched != nil {
-		items = *fetched
+	// A 2XX with no findings body (empty, null or not JSON) is an error, not "no findings":
+	// treating it as empty would pass the severity gate and write an empty SARIF file, which
+	// closes every open code scanning alert. An assessment with no findings returns [], which
+	// decodes to a non-nil empty slice; null decodes to a pointer to a nil slice.
+	if fetched == nil || *fetched == nil {
+		return errors.Join(append(errs, errors.New("failed to fetch findings: response had no findings body"))...)
 	}
+	items := *fetched
 
 	if opts.SarifPath != "" {
 		errs = append(errs, WriteSarif(ctx, items, assessment.Platform, assessment.Package, opts.SarifPath, opts.SarifMinSeverity))

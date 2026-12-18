@@ -17,6 +17,8 @@ actions:
     update: {tags: [nowsecure-ci]}
   - target: "$.paths['/app/{platform}/{package}'].get"
     update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/app/assessment/task/{task}/cancel'].post"
+    update: {tags: [nowsecure-ci]}
   - target: "$.paths['/app/{platform}/{package}/assessment'].get"
     update: {tags: [nowsecure-ci]}
   - target: "$.paths['/app/{platform}/{package}/assessment'].post"
@@ -42,6 +44,8 @@ actions:
   - target: "$.paths['/app/{platform}/{package}/runner'].delete"
     update: {tags: [nowsecure-ci]}
   - target: "$.paths['/app/{platform}/{package}/runner'].post"
+    update: {tags: [nowsecure-ci]}
+  - target: "$.paths['/assessment/{ref}/cyclonedx'].get"
     update: {tags: [nowsecure-ci]}
   - target: "$.paths['/assessment/{ref}/report.html'].get"
     update: {tags: [nowsecure-ci]}
@@ -104,3 +108,10 @@ actions:
   - target: "$.paths['/assessment/{task}/findings'].get.responses['2XX'].content['application/json'].schema.items.properties"
     update:
       vulnerability_titl: {type: string}
+
+  # oapi-codegen generates undeclared types for the XML CycloneDX schema. The client only
+  # requests JSON (format=json), so the XML and plain-text bodies are dropped.
+  - target: "$.paths['/assessment/{ref}/cyclonedx'].get.responses['200'].content['text/xml']"
+    remove: true
+  - target: "$.paths['/assessment/{ref}/cyclonedx'].get.responses['200'].content['text/plain']"
+    remove: true
