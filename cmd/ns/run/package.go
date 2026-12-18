@@ -109,13 +109,13 @@ func ByPackage(ctx context.Context, packageName string, config *internal.RunConf
 	ticker := time.NewTicker(1 * config.PollingInterval)
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(config.PollForMinutes)*config.PollingInterval)
 	defer cancel()
-	taskResponse, err := results.Poll(ctx, client, ticker, config.Group, response.JSON2XX.Package, response.JSON2XX.Platform, float64(response.JSON2XX.Task))
+	findings := results.NewFindings(client, float64(response.JSON2XX.Task))
+	taskResponse, err := results.Poll(ctx, client, ticker, config.Group, response.JSON2XX.Package, response.JSON2XX.Platform, float64(response.JSON2XX.Task), config.AwaitFindings(findings))
 	if err != nil {
 		cancelAfterTimeout(ctx, client, config, err, response.JSON2XX.Platform, response.JSON2XX.Package, float64(response.JSON2XX.Task))
 		return err
 	}
 
-	findings := results.NewFindings(client, float64(response.JSON2XX.Task))
 	if config.FindingsArtifactPath != "" {
 		err := results.WriteFindings(ctx, findings, config.FindingsArtifactPath)
 		if err != nil {

@@ -1,20 +1,11 @@
-## ns assessment
+## ns cancel
 
-Get results from an existing assessment
-
-### Synopsis
-
-Work with an existing assessment: check its status, wait for it to finish, fail the
-pipeline if the score or findings don't meet a threshold, download its SBOM or SARIF,
-or cancel it.
-
-Useful when one job starts an assessment with 'ns run ... --poll-for-minutes 0' and a
-later job checks its results.
+Cancel an existing assessment
 
 ### Options
 
 ```
-  -h, --help   help for assessment
+  -h, --help   help for cancel
 ```
 
 ### Options inherited from parent commands
@@ -35,8 +26,5 @@ later job checks its results.
 ### SEE ALSO
 
 * [ns](ns.md)	 - NowSecure command line tool to interact with NowSecure Platform
-* [ns assessment cancel](ns_assessment_cancel.md)	 - Cancel an assessment
-* [ns assessment get](ns_assessment_get.md)	 - Show an assessment, optionally waiting for it to finish and gating on the results
-* [ns assessment sarif](ns_assessment_sarif.md)	 - Write an assessment's affected findings as SARIF 2.1.0
-* [ns assessment sbom](ns_assessment_sbom.md)	 - Download an assessment's SBOM as CycloneDX JSON
+* [ns cancel assessment](ns_cancel_assessment.md)	 - Cancel an assessment
 

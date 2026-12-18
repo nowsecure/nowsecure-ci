@@ -1,5 +1,5 @@
 // Package results handles a completed assessment: the score and severity gates, and the
-// opt-in artifacts (findings.json, report, SARIF). `ns run` and `ns assessment` share it so
+// opt-in artifacts (findings.json, report, SARIF). `ns run` and `ns get` share it so
 // both produce the same output for the same assessment.
 package results
 
@@ -42,43 +42,95 @@ type Options struct {
 	FailOnSeverity *severity.Level
 }
 
-// Findings fetches an assessment's findings on first use and returns the same result after
-// that, so findings.json, SARIF and the severity gate share one request.
+// NeedsFindings reports whether an option reads the assessment's findings. findings.json is
+// left out: without SARIF or the severity gate it keeps its original behavior of writing
+// nothing when findings aren't ready.
+func (o Options) NeedsFindings() bool {
+	return o.SarifPath != "" || o.FailOnSeverity != nil
+}
+
+// AwaitFindings returns the findings Poll should wait for: f when an option needs them,
+// otherwise nil.
+func (o Options) AwaitFindings(f *Findings) *Findings {
+	if o.NeedsFindings() {
+		return f
+	}
+	return nil
+}
+
+// ErrFindingsNotReady means the assessment has completed but the platform hasn't calculated its
+// findings yet. The findings endpoint returns no body until it has.
+var ErrFindingsNotReady = errors.New("assessment is complete but findings have not been calculated yet")
+
+// Findings fetches an assessment's findings and keeps them once they've arrived, so
+// findings.json, SARIF and the severity gate share one request. Until then each call fetches
+// again, so polling can wait for them.
 type Findings struct {
-	client  platformapi.ClientWithResponsesInterface
-	task    float64
-	fetched bool
-	items   *[]platformapi.GetAssessmentTaskFindings_2XX_Item
-	err     error
+	client platformapi.ClientWithResponsesInterface
+	task   float64
+	items  []platformapi.GetAssessmentTaskFindings_2XX_Item
 }
 
 func NewFindings(client platformapi.ClientWithResponsesInterface, task float64) *Findings {
 	return &Findings{client: client, task: task}
 }
 
-func (f *Findings) Get(ctx context.Context) (*[]platformapi.GetAssessmentTaskFindings_2XX_Item, error) {
-	if !f.fetched {
-		f.items, f.err = platformapi.GetFindings(ctx, f.client, f.task)
-		f.fetched = true
+// Get returns ErrFindingsNotReady when the findings response has no body. An assessment with
+// no findings returns [], which decodes to a non-nil empty slice; null decodes to a pointer to
+// a nil slice.
+func (f *Findings) Get(ctx context.Context) ([]platformapi.GetAssessmentTaskFindings_2XX_Item, error) {
+	if f.items != nil {
+		return f.items, nil
 	}
-	return f.items, f.err
+	items, err := platformapi.GetFindings(ctx, f.client, f.task)
+	if err != nil {
+		return nil, err
+	}
+	if items == nil || *items == nil {
+		return nil, ErrFindingsNotReady
+	}
+	f.items = *items
+	return f.items, nil
 }
 
-func Poll(ctx context.Context, client platformapi.ClientWithResponsesInterface, ticker *time.Ticker, group types.UUID, packageName, platform string, task float64) (*platformapi.GetAppPlatformPackageAssessmentTaskResponse, error) {
+// Poll waits for the assessment to complete. When findings is non-nil it also waits for them;
+// if the deadline passes while only findings are missing, it returns the completed assessment
+// and Process reports ErrFindingsNotReady.
+func Poll(ctx context.Context, client platformapi.ClientWithResponsesInterface, ticker *time.Ticker, group types.UUID, packageName, platform string, task float64, findings *Findings) (*platformapi.GetAppPlatformPackageAssessmentTaskResponse, error) {
 	zerolog.Ctx(ctx).Debug().Msg("Polling started")
 
 	defer ticker.Stop()
 
-	if resp, shouldContinue, err := checkAssessment(ctx, client, group, packageName, platform, task); !shouldContinue {
+	var completed *platformapi.GetAppPlatformPackageAssessmentTaskResponse
+	check := func() (*platformapi.GetAppPlatformPackageAssessmentTaskResponse, bool, error) {
+		if completed == nil {
+			resp, shouldContinue, err := checkAssessment(ctx, client, group, packageName, platform, task)
+			if shouldContinue || err != nil || findings == nil {
+				return resp, shouldContinue, err
+			}
+			completed = resp
+		}
+		if _, err := findings.Get(ctx); errors.Is(err, ErrFindingsNotReady) {
+			zerolog.Ctx(ctx).Debug().Msg("Assessment complete, waiting for findings")
+			return nil, true, nil
+		}
+		// Any other findings error is reported by Process, after stdout is written.
+		return completed, false, nil
+	}
+
+	if resp, shouldContinue, err := check(); !shouldContinue {
 		return resp, err
 	}
 
 	for {
 		select {
 		case <-ctx.Done():
+			if completed != nil {
+				return completed, nil
+			}
 			return nil, ctx.Err()
 		case <-ticker.C:
-			if resp, shouldContinue, err := checkAssessment(ctx, client, group, packageName, platform, task); !shouldContinue {
+			if resp, shouldContinue, err := check(); !shouldContinue {
 				return resp, err
 			}
 		}
@@ -139,14 +191,21 @@ func isAboveMinimum(taskResponse *platformapi.GetAppPlatformPackageAssessmentTas
 	return *taskResponse.JSON2XX.AdjustedScore >= float32(threshold)
 }
 
+// WriteFindings writes nothing when findings aren't ready.
 func WriteFindings(ctx context.Context, findings *Findings, artifactPath string) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), AfterPollTimeout)
+	defer cancel()
+
 	items, err := findings.Get(ctx)
-	if err != nil || items == nil {
+	if errors.Is(err, ErrFindingsNotReady) {
+		return nil
+	}
+	if err != nil {
 		return err
 	}
 
 	var filteredFindings []platformapi.GetAssessmentTaskFindings_2XX_Item
-	for _, v := range *items {
+	for _, v := range items {
 		if v.Affected {
 			filteredFindings = append(filteredFindings, v)
 		}
@@ -180,18 +239,16 @@ func Process(ctx context.Context, client platformapi.ClientWithResponsesInterfac
 		return errors.Join(errs...)
 	}
 
-	fetched, err := findings.Get(ctx)
+	// Findings that aren't ready fail SARIF and the gate rather than counting as none: an empty
+	// result would pass the gate and write an empty SARIF file, which closes every open code
+	// scanning alert.
+	items, err := findings.Get(ctx)
+	if errors.Is(err, ErrFindingsNotReady) {
+		return errors.Join(append(errs, err)...)
+	}
 	if err != nil {
 		return errors.Join(append(errs, fmt.Errorf("failed to fetch findings: %w", err))...)
 	}
-	// A 2XX with no findings body (empty, null or not JSON) is an error, not "no findings":
-	// treating it as empty would pass the severity gate and write an empty SARIF file, which
-	// closes every open code scanning alert. An assessment with no findings returns [], which
-	// decodes to a non-nil empty slice; null decodes to a pointer to a nil slice.
-	if fetched == nil || *fetched == nil {
-		return errors.Join(append(errs, errors.New("failed to fetch findings: response had no findings body"))...)
-	}
-	items := *fetched
 
 	if opts.SarifPath != "" {
 		errs = append(errs, WriteSarif(ctx, items, assessment.Platform, assessment.Package, opts.SarifPath, opts.SarifMinSeverity))

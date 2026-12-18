@@ -2,6 +2,7 @@ package assessment
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,7 +10,6 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/nowsecure/nowsecure-ci/internal"
-	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
 	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
@@ -22,8 +22,8 @@ func sarifCommand(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
 
 The assessment must be complete: code scanning closes any alert missing from an upload, so a
 partial set of findings would close real alerts.`,
-		Example: `ns assessment sarif --from run.json -o results.sarif
-ns assessment sarif YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app -o results.sarif`,
+		Example: `ns get sarif --from run.json -o results.sarif
+ns get sarif YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app -o results.sarif`,
 		Args: cobra.MaximumNArgs(1),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			return bindFlags(v, cmd, map[string]string{"sarif_min_severity": "sarif-min-severity"})
@@ -55,17 +55,16 @@ func Sarif(ctx context.Context, t target, minSeverity severity.Level, config *in
 	if err != nil {
 		return err
 	}
-	if err := notComplete(resp); err != nil {
-		return err
+	if !results.IsComplete(resp) {
+		return notCompleteErr(resp)
 	}
 
-	findings, err := platformapi.GetFindings(ctx, client, t.Task)
+	items, err := results.NewFindings(client, t.Task).Get(ctx)
+	if errors.Is(err, results.ErrFindingsNotReady) {
+		return fmt.Errorf("%w; try again shortly", err)
+	}
 	if err != nil {
 		return fmt.Errorf("failed to fetch findings: %w", err)
-	}
-	var items []platformapi.GetAssessmentTaskFindings_2XX_Item
-	if findings != nil {
-		items = *findings
 	}
 
 	return results.WriteSarif(ctx, items, t.Platform, t.Package, config.Output, minSeverity)

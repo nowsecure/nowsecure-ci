@@ -10,16 +10,16 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
 )
 
-func cancelCommand(config *internal.BaseConfig) *cobra.Command {
+func cancelAssessmentCommand(config *internal.BaseConfig) *cobra.Command {
 	cancelCmd := &cobra.Command{
-		Use:   "cancel [ref]",
+		Use:   "assessment [ref]",
 		Short: "Cancel an assessment",
 		Long: `Cancel an assessment.
 
 Needs the assessment's task ID. When the platform and package are also known (for example
 from --from), the task is first checked against the ref.`,
-		Example: `ns assessment cancel --from run.json
-ns assessment cancel YOUR_ASSESSMENT_REF --task 123456`,
+		Example: `ns cancel assessment --from run.json
+ns cancel assessment YOUR_ASSESSMENT_REF --task 123456`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			t, err := resolveTarget(cmd.Flags(), args, needTask)

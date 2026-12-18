@@ -1,4 +1,4 @@
-## ns assessment get
+## ns get assessment
 
 Show an assessment, optionally waiting for it to finish and gating on the results
 
@@ -19,7 +19,7 @@ These options share their config file keys and NS_ environment variables with 'n
 set for 'ns run' also applies here. Flags override them.
 
 ```
-ns assessment get [ref] [flags]
+ns get assessment [ref] [flags]
 ```
 
 ### Examples
@@ -29,10 +29,10 @@ ns assessment get [ref] [flags]
 ns run file app.apk --poll-for-minutes 0 -o run.json
 
 # ...and gate on it in a later job
-ns assessment get --from run.json --poll-for-minutes 60 --minimum-score 70
+ns get assessment --from run.json --poll-for-minutes 60 --minimum-score 70
 
 # Without --from
-ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app
+ns get assessment YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app
 ```
 
 ### Options
@@ -41,7 +41,7 @@ ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package
       --artifacts-dir string        directory in which to put artifacts (default ".")
       --fail-on-severity string     exit code 1 if any affected finding is at or above this severity
       --from string                 read the assessment's ref, task, platform and package from the JSON written by 'ns run'
-  -h, --help                        help for get
+  -h, --help                        help for assessment
       --minimum-score int           score threshold below which we exit code 1
       --package string              the app's package name (overrides --from)
       --platform string             the app's platform, android or ios (overrides --from)
@@ -70,5 +70,5 @@ ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
+* [ns get](ns_get.md)	 - Get an existing assessment or its results
 

@@ -94,13 +94,13 @@ func ByFile(ctx context.Context, fileName string, config *internal.RunConfig) er
 	ticker := time.NewTicker(1 * config.PollingInterval)
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(config.PollForMinutes)*config.PollingInterval)
 	defer cancel()
-	taskResponse, err := results.Poll(ctx, client, ticker, config.Group, buildResponse.Package, buildResponse.Platform, buildResponse.Task)
+	findings := results.NewFindings(client, buildResponse.Task)
+	taskResponse, err := results.Poll(ctx, client, ticker, config.Group, buildResponse.Package, buildResponse.Platform, buildResponse.Task, config.AwaitFindings(findings))
 	if err != nil {
 		cancelAfterTimeout(ctx, client, config, err, buildResponse.Platform, buildResponse.Package, buildResponse.Task)
 		return err
 	}
 
-	findings := results.NewFindings(client, buildResponse.Task)
 	if config.FindingsArtifactPath != "" {
 		err := results.WriteFindings(ctx, findings, config.FindingsArtifactPath)
 		if err != nil {

@@ -257,7 +257,7 @@ func NewRunConfig(v *viper.Viper) (*RunConfig, error) {
 	}, nil
 }
 
-// AssessmentConfig configures `ns assessment get`. Unlike `ns run`, artifacts and gates don't
+// AssessmentConfig configures `ns get assessment`. Unlike `ns run`, artifacts and gates don't
 // require polling, since the assessment may already be complete.
 type AssessmentConfig struct {
 	BaseConfig

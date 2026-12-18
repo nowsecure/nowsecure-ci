@@ -116,7 +116,9 @@ func TestGolden(t *testing.T) {
 		failOnSeverity  *severity.Level
 		saveReport      bool
 		cancelOnTimeout bool
-		run             func(ctx context.Context, config *internal.RunConfig) error
+		// findingsNotReady cases poll for findings until the deadline.
+		findingsNotReady bool
+		run              func(ctx context.Context, config *internal.RunConfig) error
 	}{
 		{
 			name:   "file_no_poll",
@@ -228,9 +230,11 @@ func TestGolden(t *testing.T) {
 				{http.MethodGet, task, "assessment_completed.json"},
 				{http.MethodGet, findings, "findings_null.json"},
 			},
-			poll:           true,
-			failOnSeverity: &high,
-			run:            func(ctx context.Context, c *internal.RunConfig) error { return ByPackage(ctx, packageName, c) },
+			poll:             true,
+			failOnSeverity:   &high,
+			cancelOnTimeout:  true,
+			findingsNotReady: true,
+			run:              func(ctx context.Context, c *internal.RunConfig) error { return ByPackage(ctx, packageName, c) },
 		},
 		{
 			name: "package_poll_findings_sarif_gate",
@@ -318,9 +322,14 @@ func TestGolden(t *testing.T) {
 					findingsRequests++
 				}
 			}
-			require.LessOrEqual(t, findingsRequests, 1, "findings should be fetched at most once")
+			if tc.findingsNotReady {
+				require.Greater(t, findingsRequests, 1, "polling should wait for findings")
+				require.NotContains(t, doer.requests, http.MethodPost+" "+cancel, "a completed assessment should not be canceled")
+			} else {
+				require.LessOrEqual(t, findingsRequests, 1, "findings should be fetched at most once")
+			}
 
-			if tc.cancelOnTimeout {
+			if tc.cancelOnTimeout && !tc.findingsNotReady {
 				require.Contains(t, doer.requests, http.MethodPost+" "+cancel, "assessment should be canceled")
 			}
 		})

@@ -14,29 +14,39 @@ import (
 
 	"github.com/nowsecure/nowsecure-ci/internal"
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
-	"github.com/nowsecure/nowsecure-ci/internal/results"
 )
 
-func Command(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
-	assessmentCmd := &cobra.Command{
-		Use:   "assessment",
-		Short: "Get results from an existing assessment",
-		Long: `Work with an existing assessment: check its status, wait for it to finish, fail the
-pipeline if the score or findings don't meet a threshold, download its SBOM or SARIF,
-or cancel it.
+// GetCommand reads an existing assessment and its results.
+func GetCommand(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
+	getCmd := &cobra.Command{
+		Use:   "get",
+		Short: "Get an existing assessment or its results",
+		Long: `Get an existing assessment: check its status, wait for it to finish, fail the pipeline
+if the score or findings don't meet a threshold, or download its SBOM or SARIF.
 
 Useful when one job starts an assessment with 'ns run ... --poll-for-minutes 0' and a
 later job checks its results.`,
 	}
 
-	assessmentCmd.AddCommand(
-		getCommand(v, config),
-		cancelCommand(config),
+	getCmd.AddCommand(
+		getAssessmentCommand(v, config),
 		sbomCommand(config),
 		sarifCommand(v, config),
 	)
 
-	return assessmentCmd
+	return getCmd
+}
+
+// CancelCommand cancels an existing assessment.
+func CancelCommand(config *internal.BaseConfig) *cobra.Command {
+	cancelCmd := &cobra.Command{
+		Use:   "cancel",
+		Short: "Cancel an existing assessment",
+	}
+
+	cancelCmd.AddCommand(cancelAssessmentCommand(config))
+
+	return cancelCmd
 }
 
 // target identifies an assessment. The platform has no REST lookup from a ref to the task,
@@ -146,13 +156,11 @@ func checkRef(resp *platformapi.GetAppPlatformPackageAssessmentTaskResponse, t t
 	return nil
 }
 
-func notComplete(resp *platformapi.GetAppPlatformPackageAssessmentTaskResponse) error {
+// notCompleteErr describes an assessment that results.IsComplete reports as not complete.
+func notCompleteErr(resp *platformapi.GetAppPlatformPackageAssessmentTaskResponse) error {
 	status := "unknown"
 	if resp.JSON2XX.TaskStatus != nil {
 		status = string(*resp.JSON2XX.TaskStatus)
-	}
-	if results.IsComplete(resp) {
-		return nil
 	}
 	return fmt.Errorf("assessment is not complete (status %s)", status)
 }

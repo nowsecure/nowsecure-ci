@@ -80,7 +80,8 @@ func RootCommand(ctx context.Context, v *viper.Viper, config *internal.BaseConfi
 
 	rootCmd.AddCommand(
 		run.RunCommand(ctx, v, config),
-		assessment.Command(v, config),
+		assessment.GetCommand(v, config),
+		assessment.CancelCommand(config),
 		whoami.Command(v, config),
 	)
 

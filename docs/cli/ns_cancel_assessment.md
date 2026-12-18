@@ -1,4 +1,4 @@
-## ns assessment cancel
+## ns cancel assessment
 
 Cancel an assessment
 
@@ -10,21 +10,21 @@ Needs the assessment's task ID. When the platform and package are also known (fo
 from --from), the task is first checked against the ref.
 
 ```
-ns assessment cancel [ref] [flags]
+ns cancel assessment [ref] [flags]
 ```
 
 ### Examples
 
 ```
-ns assessment cancel --from run.json
-ns assessment cancel YOUR_ASSESSMENT_REF --task 123456
+ns cancel assessment --from run.json
+ns cancel assessment YOUR_ASSESSMENT_REF --task 123456
 ```
 
 ### Options
 
 ```
       --from string       read the assessment's ref, task, platform and package from the JSON written by 'ns run'
-  -h, --help              help for cancel
+  -h, --help              help for assessment
       --package string    the app's package name; with --platform, checks the task against the ref
       --platform string   the app's platform, android or ios; with --package, checks the task against the ref
       --task int          the assessment's task ID (overrides --from)
@@ -47,5 +47,5 @@ ns assessment cancel YOUR_ASSESSMENT_REF --task 123456
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
+* [ns cancel](ns_cancel.md)	 - Cancel an existing assessment
 

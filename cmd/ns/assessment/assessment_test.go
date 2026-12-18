@@ -35,7 +35,7 @@ const (
 var testTarget = target{Ref: uuid.MustParse(ref), Task: 987654321, Platform: "android", Package: "com.example.app"}
 
 // fixtureDoer serves fixtures by method and path. Fixtures live in ../run/testdata/api so
-// that `ns run` and `ns assessment` are tested against the same API responses.
+// that `ns run` and `ns get` are tested against the same API responses.
 type fixtureDoer struct {
 	t        *testing.T
 	routes   map[string]string
@@ -255,5 +255,33 @@ func TestSarif(t *testing.T) {
 		base, doer := testConfig(t, map[string]string{"GET " + statusPath: api("assessment_pending.json")})
 		require.EqualError(t, Sarif(testContext(), testTarget, severity.Info, base), "assessment is not complete (status processing)")
 		require.Zero(t, doer.count("GET "+findings))
+	})
+}
+
+func TestFindingsNotReady(t *testing.T) {
+	routes := map[string]string{
+		"GET " + statusPath: api("assessment_completed.json"),
+		"GET " + findings:   api("findings_null.json"),
+	}
+
+	t.Run("sarif refuses and writes nothing", func(t *testing.T) {
+		base, _ := testConfig(t, routes)
+		err := Sarif(testContext(), testTarget, severity.Info, base)
+		require.EqualError(t, err, "assessment is complete but findings have not been calculated yet; try again shortly")
+		require.NoFileExists(t, base.Output)
+	})
+
+	t.Run("get fails the gate after waiting", func(t *testing.T) {
+		base, doer := testConfig(t, routes)
+		high := severity.High
+		config := assessmentConfig(base, results.Options{FailOnSeverity: &high})
+		config.PollForMinutes = 5
+		err := Get(testContext(), testTarget, config)
+		require.EqualError(t, err, "assessment is complete but findings have not been calculated yet")
+		require.Greater(t, doer.count("GET "+findings), 1, "polling should wait for findings")
+
+		body, err := os.ReadFile(base.Output)
+		require.NoError(t, err)
+		require.Contains(t, string(body), `"task_status":"completed"`, "the assessment is still written")
 	})
 }

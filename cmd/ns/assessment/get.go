@@ -18,9 +18,9 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
 )
 
-func getCommand(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
+func getAssessmentCommand(v *viper.Viper, config *internal.BaseConfig) *cobra.Command {
 	getCmd := &cobra.Command{
-		Use:   "get [ref]",
+		Use:   "assessment [ref]",
 		Short: "Show an assessment, optionally waiting for it to finish and gating on the results",
 		Long: `Show an assessment's current state.
 
@@ -39,10 +39,10 @@ set for 'ns run' also applies here. Flags override them.`,
 ns run file app.apk --poll-for-minutes 0 -o run.json
 
 # ...and gate on it in a later job
-ns assessment get --from run.json --poll-for-minutes 60 --minimum-score 70
+ns get assessment --from run.json --poll-for-minutes 60 --minimum-score 70
 
 # Without --from
-ns assessment get YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app`,
+ns get assessment YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app`,
 		Args: cobra.MaximumNArgs(1),
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			// Bound here rather than when the command is built: `ns run` binds the same keys to
@@ -99,25 +99,27 @@ func Get(ctx context.Context, t target, config *internal.AssessmentConfig) error
 		return err
 	}
 
-	if config.PollForMinutes > 0 && !results.IsComplete(resp) {
+	findings := results.NewFindings(client, t.Task)
+
+	// A complete assessment still polls when SARIF or the gate need findings, to wait for them.
+	if config.PollForMinutes > 0 && (!results.IsComplete(resp) || config.NeedsFindings()) {
 		ticker := time.NewTicker(config.PollingInterval)
 		pollCtx, cancel := context.WithTimeout(ctx, time.Duration(config.PollForMinutes)*config.PollingInterval)
 		defer cancel()
-		resp, err = results.Poll(pollCtx, client, ticker, config.Group, t.Package, t.Platform, t.Task)
+		resp, err = results.Poll(pollCtx, client, ticker, config.Group, t.Package, t.Platform, t.Task, config.AwaitFindings(findings))
 		if err != nil {
 			return err
 		}
 	}
 
-	if err := notComplete(resp); err != nil {
+	if !results.IsComplete(resp) {
 		if !wantsResults(config.Options) {
 			zerolog.Ctx(ctx).Info().Msg("Assessment not yet complete")
 			return w.Write(resp.JSON2XX)
 		}
-		return errors.Join(w.Write(resp.JSON2XX), fmt.Errorf("%w; use --poll-for-minutes to wait for it", err))
+		return errors.Join(w.Write(resp.JSON2XX), fmt.Errorf("%w; use --poll-for-minutes to wait for it", notCompleteErr(resp)))
 	}
 
-	findings := results.NewFindings(client, t.Task)
 	var findingsErr error
 	if config.FindingsArtifactPath != "" {
 		if findingsErr = results.WriteFindings(ctx, findings, config.FindingsArtifactPath); findingsErr != nil {

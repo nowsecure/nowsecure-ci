@@ -16,8 +16,8 @@ func sbomCommand(config *internal.BaseConfig) *cobra.Command {
 	sbomCmd := &cobra.Command{
 		Use:   "sbom [ref]",
 		Short: "Download an assessment's SBOM as CycloneDX JSON",
-		Example: `ns assessment sbom YOUR_ASSESSMENT_REF -o sbom.cdx.json
-ns assessment sbom --from run.json -o sbom.cdx.json`,
+		Example: `ns get sbom YOUR_ASSESSMENT_REF -o sbom.cdx.json
+ns get sbom --from run.json -o sbom.cdx.json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			t, err := resolveTarget(cmd.Flags(), args, needRef)

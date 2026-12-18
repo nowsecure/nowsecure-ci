@@ -1,16 +1,16 @@
-## ns assessment sbom
+## ns get sbom
 
 Download an assessment's SBOM as CycloneDX JSON
 
 ```
-ns assessment sbom [ref] [flags]
+ns get sbom [ref] [flags]
 ```
 
 ### Examples
 
 ```
-ns assessment sbom YOUR_ASSESSMENT_REF -o sbom.cdx.json
-ns assessment sbom --from run.json -o sbom.cdx.json
+ns get sbom YOUR_ASSESSMENT_REF -o sbom.cdx.json
+ns get sbom --from run.json -o sbom.cdx.json
 ```
 
 ### Options
@@ -37,5 +37,5 @@ ns assessment sbom --from run.json -o sbom.cdx.json
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
+* [ns get](ns_get.md)	 - Get an existing assessment or its results
 

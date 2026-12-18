@@ -1,1 +1,1 @@
-failed to fetch findings: response had no findings body
+assessment is complete but findings have not been calculated yet

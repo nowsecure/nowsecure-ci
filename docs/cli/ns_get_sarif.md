@@ -1,4 +1,4 @@
-## ns assessment sarif
+## ns get sarif
 
 Write an assessment's affected findings as SARIF 2.1.0
 
@@ -10,14 +10,14 @@ The assessment must be complete: code scanning closes any alert missing from an 
 partial set of findings would close real alerts.
 
 ```
-ns assessment sarif [ref] [flags]
+ns get sarif [ref] [flags]
 ```
 
 ### Examples
 
 ```
-ns assessment sarif --from run.json -o results.sarif
-ns assessment sarif YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app -o results.sarif
+ns get sarif --from run.json -o results.sarif
+ns get sarif YOUR_ASSESSMENT_REF --task 123456 --platform android --package com.example.app -o results.sarif
 ```
 
 ### Options
@@ -48,5 +48,5 @@ ns assessment sarif YOUR_ASSESSMENT_REF --task 123456 --platform android --packa
 
 ### SEE ALSO
 
-* [ns assessment](ns_assessment.md)	 - Get results from an existing assessment
+* [ns get](ns_get.md)	 - Get an existing assessment or its results
 
