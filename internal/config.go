@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
+	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 
 	"github.com/nowsecure/nowsecure-ci/cmd/ns/version"
@@ -20,6 +21,7 @@ import (
 	"github.com/nowsecure/nowsecure-ci/internal/platformapi"
 	"github.com/nowsecure/nowsecure-ci/internal/results"
 	"github.com/nowsecure/nowsecure-ci/internal/severity"
+	"github.com/nowsecure/nowsecure-ci/internal/snapshot"
 )
 
 type BaseConfig struct {
@@ -185,6 +187,8 @@ func NewRunConfig(v *viper.Viper) (*RunConfig, error) {
 			{"sarif-file", sarifPath != ""},
 			{"save-report", saveReport},
 			{"fail-on-severity", failOnSeverityName != ""},
+			{"save-sbom", v.GetBool("save_sbom")},
+			{"github-snapshot-file", v.GetString("github_snapshot_file") != ""},
 		} {
 			if f.set {
 				return nil, fmt.Errorf("cannot set %s without setting a nonzero poll-for-minutes", f.flag)
@@ -232,7 +236,12 @@ func NewRunConfig(v *viper.Viper) (*RunConfig, error) {
 		findingsArtifactPath = filepath.Join(artifactsDir, "findings.json")
 	}
 
-	if saveReport {
+	saveSBOM, snapshotPath, gitHub, err := sbomOptions(v)
+	if err != nil {
+		return nil, err
+	}
+
+	if saveReport || saveSBOM {
 		if err := os.MkdirAll(artifactsDir, os.ModePerm); err != nil {
 			return nil, err
 		}
@@ -248,6 +257,9 @@ func NewRunConfig(v *viper.Viper) (*RunConfig, error) {
 			SaveReport:           saveReport,
 			SarifMinSeverity:     sarifMinSeverity,
 			FailOnSeverity:       failOnSeverity,
+			SaveSBOM:             saveSBOM,
+			GitHubSnapshotPath:   snapshotPath,
+			GitHub:               gitHub,
 		},
 		AnalysisType:    v.GetString("analysis_type"),
 		PollForMinutes:  pollForMinutes,
@@ -296,7 +308,11 @@ func NewAssessmentConfig(v *viper.Viper) (*AssessmentConfig, error) {
 	if v.GetBool("save_findings") {
 		findingsArtifactPath = filepath.Join(artifactsDir, "findings.json")
 	}
-	if findingsArtifactPath != "" || saveReport {
+	saveSBOM, snapshotPath, gitHub, err := sbomOptions(v)
+	if err != nil {
+		return nil, err
+	}
+	if findingsArtifactPath != "" || saveReport || saveSBOM {
 		if err := os.MkdirAll(artifactsDir, os.ModePerm); err != nil {
 			return nil, err
 		}
@@ -312,6 +328,9 @@ func NewAssessmentConfig(v *viper.Viper) (*AssessmentConfig, error) {
 			SaveReport:           saveReport,
 			SarifMinSeverity:     sarifMinSeverity,
 			FailOnSeverity:       failOnSeverity,
+			SaveSBOM:             saveSBOM,
+			GitHubSnapshotPath:   snapshotPath,
+			GitHub:               gitHub,
 		},
 		PollForMinutes:  v.GetInt("poll_for_minutes"),
 		PollingInterval: time.Minute,
@@ -329,4 +348,40 @@ func SarifMinSeverity(v *viper.Viper) (severity.Level, error) {
 		return severity.Info, fmt.Errorf("invalid sarif-min-severity: %w", err)
 	}
 	return level, nil
+}
+
+func sbomOptions(v *viper.Viper) (saveSBOM bool, snapshotPath string, gitHub snapshot.GitHub, err error) {
+	snapshotPath = v.GetString("github_snapshot_file")
+	gitHub, err = GitHubSnapshotOptions(v, snapshotPath != "")
+	return v.GetBool("save_sbom"), snapshotPath, gitHub, err
+}
+
+// GitHubSnapshotOptions reads the GitHub snapshot fields, falling back to the GitHub Actions
+// environment. When required, a missing field is an error, reported before any assessment starts.
+func GitHubSnapshotOptions(v *viper.Viper, required bool) (snapshot.GitHub, error) {
+	if !required {
+		return snapshot.GitHub{}, nil
+	}
+	gitHub := snapshot.GitHubFromEnv(snapshot.GitHub{
+		SHA:        v.GetString("github_sha"),
+		Ref:        v.GetString("github_ref"),
+		JobID:      v.GetString("github_job_id"),
+		Correlator: v.GetString("github_correlator"),
+	})
+	return gitHub, gitHub.Validate()
+}
+
+// GitHubSnapshotFlags maps the viper keys read by GitHubSnapshotOptions to their flag names.
+var GitHubSnapshotFlags = map[string]string{
+	"github_sha":        "github-sha",
+	"github_ref":        "github-ref",
+	"github_job_id":     "github-job-id",
+	"github_correlator": "github-correlator",
+}
+
+func AddGitHubSnapshotFlags(fs *pflag.FlagSet) {
+	fs.String("github-sha", "", "commit SHA for the GitHub snapshot (default $GITHUB_SHA)")
+	fs.String("github-ref", "", "git ref for the GitHub snapshot, e.g. refs/heads/main (default $GITHUB_REF)")
+	fs.String("github-job-id", "", "job ID for the GitHub snapshot (default $GITHUB_RUN_ID)")
+	fs.String("github-correlator", "", "groups GitHub snapshots over time; GitHub keeps the latest per correlator (default nowsecure_<platform>_<package>)")
 }
