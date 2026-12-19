@@ -15,7 +15,7 @@ func (w *LabRouteError) Error() string {
 		return fmt.Sprintf("HTTP %s - %s: %s", *w.Status, *w.Name, *w.Message)
 	}
 
-	// Not every error body has the lab route shape (e.g. fastify's statusCode/error/message),
+	// Not every error body has the lab route shape (e.g. statusCode/error/message),
 	// so report whatever is present rather than dereferencing missing fields.
 	status := firstOf(w.Status, w.AdditionalProperties["statusCode"])
 	name := firstOf(w.Name, w.AdditionalProperties["error"])
@@ -54,14 +54,13 @@ func (w *LabRouteError) ExitCode() int {
 	return 1
 }
 
+// StatusCode reads the status from the lab route shape or, failing that, a statusCode field.
+// statusCode decodes as a float64; a whole number prints without a decimal point, and
+// anything else fails Atoi, so callers fall back to the HTTP response's status.
 func (w *LabRouteError) StatusCode() (int, error) {
-	if w.Status != nil {
-		i, err := strconv.Atoi(*w.Status)
-		if err == nil {
-			return i, nil
-		}
-		return 0, err
+	status := firstOf(w.Status, w.AdditionalProperties["statusCode"])
+	if status == "" {
+		return 0, errors.New("status code not defined on response")
 	}
-
-	return 0, errors.New("status code not defined on response")
+	return strconv.Atoi(status)
 }
