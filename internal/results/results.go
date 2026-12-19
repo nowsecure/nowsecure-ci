@@ -114,8 +114,13 @@ func Poll(ctx context.Context, client platformapi.ClientWithResponsesInterface, 
 			}
 			completed = resp
 		}
-		if _, err := findings.Get(ctx); errors.Is(err, ErrFindingsNotReady) {
+		_, err := findings.Get(ctx)
+		if errors.Is(err, ErrFindingsNotReady) {
 			zerolog.Ctx(ctx).Debug().Msg("Assessment complete, waiting for findings")
+			return nil, true, nil
+		}
+		if code, ok := platformapi.HTTPStatus(err); ok && code >= 500 {
+			zerolog.Ctx(ctx).Debug().Err(err).Msg("Assessment complete, retrying findings")
 			return nil, true, nil
 		}
 		// Any other findings error is reported by Process, after stdout is written.
@@ -149,13 +154,9 @@ func checkAssessment(ctx context.Context, client platformapi.ClientWithResponses
 		Group:       group,
 	})
 	if err != nil {
-		if labErr, ok := err.(*platformapi.LabRouteError); ok {
-			if code, err := labErr.StatusCode(); err == nil {
-				// 5XX errors should retry, otherwise we can fail fast
-				if code >= 500 {
-					return resp, true, err
-				}
-			}
+		// 5XX errors should retry, otherwise we can fail fast
+		if code, ok := platformapi.HTTPStatus(err); ok && code >= 500 {
+			return resp, true, err
 		}
 		return resp, false, err
 	}
