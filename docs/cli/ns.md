@@ -20,6 +20,9 @@ NowSecure command line tool to interact with NowSecure Platform
 
 ### SEE ALSO
 
+* [ns cancel](ns_cancel.md)	 - Cancel an existing assessment
+* [ns completion](ns_completion.md)	 - Generate the autocompletion script for the specified shell
+* [ns get](ns_get.md)	 - Get an existing assessment or its results
 * [ns run](ns_run.md)	 - Run an assessment for a given application
 * [ns whoami](ns_whoami.md)	 - Show the user and organization that the API token belongs to
 

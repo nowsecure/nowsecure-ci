@@ -1,0 +1,40 @@
+## ns get
+
+Get an existing assessment or its results
+
+### Synopsis
+
+Get an existing assessment: check its status, wait for it to finish, fail the pipeline
+if the score or findings don't meet a threshold, or download its SBOM or SARIF.
+
+Useful when one job starts an assessment with 'ns run ... --poll-for-minutes 0' and a
+later job checks its results.
+
+### Options
+
+```
+  -h, --help   help for get
+```
+
+### Options inherited from parent commands
+
+```
+      --api-host string         REST API base url (default "https://api.nowsecure.com")
+      --ci-environment string   appended to the user_agent header
+  -c, --config string           config file path
+      --group-ref string        group uuid with which to run assessments
+      --log-level string        logging level (default "info")
+  -o, --output string           write  output to <file> instead of stdout.
+      --output-format string    write  output in specified format. (default "json")
+      --token string            auth token for REST API
+      --ui-host string          UI base url (default "https://app.nowsecure.com")
+  -v, --verbose                 enable verbose logging (same as --log-level debug)
+```
+
+### SEE ALSO
+
+* [ns](ns.md)	 - NowSecure command line tool to interact with NowSecure Platform
+* [ns get assessment](ns_get_assessment.md)	 - Show an assessment, optionally waiting for it to finish and gating on the results
+* [ns get sarif](ns_get_sarif.md)	 - Write an assessment's affected findings as SARIF 2.1.0
+* [ns get sbom](ns_get_sbom.md)	 - Download an assessment's SBOM as CycloneDX JSON
+

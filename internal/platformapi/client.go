@@ -224,6 +224,45 @@ func CancelAssessment(ctx context.Context, client ClientWithResponsesInterface, 
 	return nil
 }
 
+// CancelAssessmentByTask cancels an assessment from its task ID alone, for callers that do not
+// know the assessment's platform and package.
+func CancelAssessmentByTask(ctx context.Context, client ClientWithResponsesInterface, task float64) error {
+	resp, err := client.PostAppAssessmentTaskTaskCancelWithResponse(ctx, int64(task))
+	if err != nil {
+		return err
+	}
+
+	if resp.HTTPResponse.StatusCode >= 400 && resp.HTTPResponse.StatusCode < 500 {
+		return statusError(resp.HTTPResponse, resp.JSON4XX)
+	}
+
+	if resp.HTTPResponse.StatusCode >= 500 {
+		return statusError(resp.HTTPResponse, resp.JSON5XX)
+	}
+
+	return nil
+}
+
+// DownloadSBOM returns the assessment's CycloneDX SBOM as JSON. The body is returned as sent
+// rather than decoded, so a field the generated types don't expect cannot fail the download.
+func DownloadSBOM(ctx context.Context, client ClientWithResponsesInterface, ref types.UUID) ([]byte, error) {
+	raw, err := asRawClient(client)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := raw.GetAssessmentRefCyclonedx(ctx, ref, &GetAssessmentRefCyclonedxParams{Format: Ptr(Json)})
+	if err != nil {
+		return nil, err
+	}
+
+	var body json.RawMessage
+	if err := decodeLoose(resp, &body); err != nil {
+		return nil, err
+	}
+	return body, nil
+}
+
 // DownloadReportPDF returns the assessment report as a PDF. The platform also serves
 // report.json and report.html, but both are deprecated aliases that return the same PDF.
 func DownloadReportPDF(ctx context.Context, client ClientWithResponsesInterface, ref types.UUID) ([]byte, error) {
@@ -275,6 +314,7 @@ type OrganizationSummary struct {
 type rawClient interface {
 	GetAccountUserRef(ctx context.Context, ref types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 	GetMyOrganization(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetAssessmentRefCyclonedx(ctx context.Context, ref types.UUID, params *GetAssessmentRefCyclonedxParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 func asRawClient(client ClientWithResponsesInterface) (rawClient, error) {
