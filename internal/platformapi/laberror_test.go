@@ -22,3 +22,22 @@ func TestLabRouteErrorMessage(t *testing.T) {
 		assert.Equal(t, want, e.Error(), body)
 	}
 }
+
+func TestLabRouteErrorStatusCode(t *testing.T) {
+	cases := map[string]int{
+		`{"status":"404","name":"NotFound","message":"no such user"}`: 404,
+		`{"statusCode":403,"error":"Forbidden","message":"denied"}`:   403,
+	}
+	for body, want := range cases {
+		var e LabRouteError
+		require.NoError(t, json.Unmarshal([]byte(body), &e))
+		got, err := e.StatusCode()
+		require.NoError(t, err, body)
+		assert.Equal(t, want, got, body)
+	}
+
+	var e LabRouteError
+	require.NoError(t, json.Unmarshal([]byte(`{"message":"only a message"}`), &e))
+	_, err := e.StatusCode()
+	require.Error(t, err)
+}

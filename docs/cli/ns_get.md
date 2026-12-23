@@ -35,6 +35,7 @@ later job checks its results.
 
 * [ns](ns.md)	 - NowSecure command line tool to interact with NowSecure Platform
 * [ns get assessment](ns_get_assessment.md)	 - Show an assessment, optionally waiting for it to finish and gating on the results
+* [ns get github-snapshot](ns_get_github-snapshot.md)	 - Write an assessment's SBOM as a GitHub dependency snapshot
 * [ns get sarif](ns_get_sarif.md)	 - Write an assessment's affected findings as SARIF 2.1.0
 * [ns get sbom](ns_get_sbom.md)	 - Download an assessment's SBOM as CycloneDX JSON
 

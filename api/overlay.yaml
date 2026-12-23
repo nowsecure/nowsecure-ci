@@ -1,5 +1,5 @@
-# Adjusts api/openapi.json (the public platform spec) for the generated client in
-# internal/platformapi. oapi-codegen applies it before generating.
+# Adjusts the public platform spec (downloaded by `make generate`) for the generated
+# client in internal/platformapi. oapi-codegen applies it before generating.
 overlay: 1.0.0
 info:
   title: nowsecure-ci platform client
