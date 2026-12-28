@@ -80,11 +80,11 @@ func TriggerAssessment(ctx context.Context, client ClientWithResponsesInterface,
 	}
 
 	if response.HTTPResponse.StatusCode >= 400 && response.HTTPResponse.StatusCode < 500 {
-		return nil, response.JSON4XX
+		return nil, statusError(response.HTTPResponse, response.JSON4XX)
 	}
 
 	if response.HTTPResponse.StatusCode >= 500 {
-		return nil, response.JSON5XX
+		return nil, statusError(response.HTTPResponse, response.JSON5XX)
 	}
 
 	return response, nil
@@ -116,11 +116,11 @@ func UploadFile(ctx context.Context, client ClientWithResponsesInterface, p Uplo
 	}
 
 	if response.HTTPResponse.StatusCode >= 400 && response.HTTPResponse.StatusCode < 500 {
-		return nil, response.JSON4XX
+		return nil, statusError(response.HTTPResponse, response.JSON4XX)
 	}
 
 	if response.HTTPResponse.StatusCode >= 500 {
-		return nil, response.JSON5XX
+		return nil, statusError(response.HTTPResponse, response.JSON5XX)
 	}
 
 	// NOTE: if the assessment build param gets changed to 'false' then handle PostBuild2XXJSONResponseBody0 as well
@@ -138,11 +138,11 @@ func GetAppList(ctx context.Context, client ClientWithResponsesInterface, p GetA
 	}
 
 	if response.HTTPResponse.StatusCode >= 400 && response.HTTPResponse.StatusCode < 500 {
-		return nil, response.JSON4XX
+		return nil, statusError(response.HTTPResponse, response.JSON4XX)
 	}
 
 	if response.HTTPResponse.StatusCode >= 500 {
-		return nil, response.JSON5XX
+		return nil, statusError(response.HTTPResponse, response.JSON5XX)
 	}
 
 	return *response.JSON2XX, nil
@@ -170,11 +170,11 @@ func GetAssessment(ctx context.Context, client ClientWithResponsesInterface, p G
 	}
 
 	if resp.HTTPResponse.StatusCode >= 400 && resp.HTTPResponse.StatusCode < 500 {
-		return nil, resp.JSON4XX
+		return nil, statusError(resp.HTTPResponse, resp.JSON4XX)
 	}
 
 	if resp.HTTPResponse.StatusCode >= 500 {
-		return nil, resp.JSON5XX
+		return nil, statusError(resp.HTTPResponse, resp.JSON5XX)
 	}
 
 	return resp, nil
@@ -192,11 +192,11 @@ func GetFindings(ctx context.Context, client ClientWithResponsesInterface, task 
 	}
 
 	if resp.HTTPResponse.StatusCode >= 400 && resp.HTTPResponse.StatusCode < 500 {
-		return nil, resp.JSON4XX
+		return nil, statusError(resp.HTTPResponse, resp.JSON4XX)
 	}
 
 	if resp.HTTPResponse.StatusCode >= 500 {
-		return nil, resp.JSON5XX
+		return nil, statusError(resp.HTTPResponse, resp.JSON5XX)
 	}
 
 	return resp.JSON2XX, nil
@@ -282,15 +282,44 @@ func DownloadReportPDF(ctx context.Context, client ClientWithResponsesInterface,
 	return resp.Body, nil
 }
 
-// statusError avoids returning a typed nil when an error response has no JSON body.
+// statusError avoids returning a typed nil when an error response has no JSON body. A
+// LabRouteError that carries its own status is returned as is; otherwise the HTTP status is
+// kept so HTTPStatus can report it.
 func statusError(resp *http.Response, labErr *LabRouteError) error {
 	if labErr != nil {
-		if labErr.Status == nil {
-			return fmt.Errorf("%s: %w", resp.Status, labErr)
+		if _, err := labErr.StatusCode(); err == nil {
+			return labErr
 		}
-		return labErr
+		return &responseError{code: resp.StatusCode, err: fmt.Errorf("%s: %w", resp.Status, labErr)}
 	}
-	return fmt.Errorf("unexpected response status %s", resp.Status)
+	return &responseError{code: resp.StatusCode, err: fmt.Errorf("unexpected response status %s", resp.Status)}
+}
+
+// responseError is an error response whose body doesn't say which HTTP status it was.
+type responseError struct {
+	code int
+	err  error
+}
+
+func (e *responseError) Error() string { return e.err.Error() }
+
+func (e *responseError) Unwrap() error { return e.err }
+
+// HTTPStatus returns the HTTP status of an error response returned by this package. For a
+// LabRouteError that carries its own status, that status is returned, even if the HTTP
+// response's status differs.
+func HTTPStatus(err error) (int, bool) {
+	var respErr *responseError
+	if errors.As(err, &respErr) {
+		return respErr.code, true
+	}
+	var labErr *LabRouteError
+	if errors.As(err, &labErr) {
+		if code, err := labErr.StatusCode(); err == nil {
+			return code, true
+		}
+	}
+	return 0, false
 }
 
 // UserSummary is the subset of a user that callers need. The full generated UserModel is

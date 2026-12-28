@@ -47,6 +47,9 @@ func RunCommand(ctx context.Context, v *viper.Viper, config *internal.BaseConfig
 	runCmd.PersistentFlags().String("sarif-min-severity", "", fmt.Sprintf("only include findings at or above this severity in the --sarif-file output; one of: %s", strings.Join(severity.Names(), ", ")))
 	runCmd.PersistentFlags().String("fail-on-severity", "", "exit code 1 if any affected finding is at or above this severity")
 	runCmd.PersistentFlags().Bool("cancel-on-timeout", false, "cancel the assessment if polling times out")
+	runCmd.PersistentFlags().Bool("save-sbom", false, fmt.Sprintf("download the assessment's CycloneDX SBOM and write to %s", filepath.Join(dir, "sbom.cdx.json")))
+	runCmd.PersistentFlags().String("github-snapshot-file", "", "write the SBOM as a GitHub dependency snapshot to this path, for the dependency submission API")
+	internal.AddGitHubSnapshotFlags(runCmd.PersistentFlags())
 	bindingErrors := []error{
 		v.BindPFlag("save_findings", runCmd.PersistentFlags().Lookup("save-findings")),
 		v.BindPFlag("artifacts_dir", runCmd.PersistentFlags().Lookup("artifacts-dir")),
@@ -58,6 +61,11 @@ func RunCommand(ctx context.Context, v *viper.Viper, config *internal.BaseConfig
 		v.BindPFlag("sarif_min_severity", runCmd.PersistentFlags().Lookup("sarif-min-severity")),
 		v.BindPFlag("fail_on_severity", runCmd.PersistentFlags().Lookup("fail-on-severity")),
 		v.BindPFlag("cancel_on_timeout", runCmd.PersistentFlags().Lookup("cancel-on-timeout")),
+		v.BindPFlag("save_sbom", runCmd.PersistentFlags().Lookup("save-sbom")),
+		v.BindPFlag("github_snapshot_file", runCmd.PersistentFlags().Lookup("github-snapshot-file")),
+	}
+	for key, flag := range internal.GitHubSnapshotFlags {
+		bindingErrors = append(bindingErrors, v.BindPFlag(key, runCmd.PersistentFlags().Lookup(flag)))
 	}
 	if errs := errors.Join(bindingErrors...); errs != nil {
 		zerolog.Ctx(ctx).Panic().Err(errs).Msg("Failed binding run level flags")

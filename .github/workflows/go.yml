@@ -37,6 +37,25 @@ jobs:
           path: test-results.json
           reporter: golang-json
 
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: "./go.mod"
+
+      - name: Check docs/cli is up to date
+        run: |
+          make docs
+          if [ -n "$(git status --porcelain docs/cli)" ]; then
+            git status --short docs/cli
+            git diff docs/cli
+            echo "::error::docs/cli is out of date. Run 'make docs' and commit the result."
+            exit 1
+          fi
+
   golangci-lint:
     runs-on: ubuntu-latest
     steps:
